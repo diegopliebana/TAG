@@ -13,8 +13,8 @@ use tag_rust::{
         simulation::SimulationModel,
     },
     games::{
-        cantstop as cs, connect4 as c4, loveletter as ll, sushigo as sg, thegame as tg,
-        tictactoe as ttt,
+        cantstop as cs, connect4 as c4, loveletter as ll, pandemic as pd, sushigo as sg,
+        thegame as tg, tictactoe as ttt,
     },
     learning::{EncodedObservation, LearningGame, LearningLimits, LearningSpec, ResultTag},
     session::BuiltinAgent,
@@ -215,6 +215,7 @@ pub(crate) enum Runtime {
     ),
     SushiGo(EpisodeGame<sg::SushiGoForwardModel, StochasticOpponent<sg::SushiGoHeuristic>>),
     TheGame(EpisodeGame<tg::TheGameForwardModel, StochasticOpponent<tg::TheGameHeuristic>>),
+    Pandemic(Box<EpisodeGame<pd::PandemicForwardModel, StochasticOpponent<pd::PandemicHeuristic>>>),
 }
 /// One completed return, before conversion to independently owned Python data.
 pub struct Output {
@@ -357,7 +358,9 @@ impl Config {
         if !parameters.is_object() {
             return Err("parameters must be a JSON object".into());
         }
-        if ["cantstop", "loveletter", "sushigo", "thegame"].contains(&self.name.as_str()) {
+        if ["cantstop", "loveletter", "sushigo", "thegame", "pandemic"]
+            .contains(&self.name.as_str())
+        {
             if parameters.get("seed").is_some() {
                 return Err("pass the game seed to reset, not parameters".into());
             }
@@ -427,6 +430,13 @@ impl Config {
                     .map(|s| stochastic_native(&self.teacher_config(), tg::TheGameHeuristic, s))
                     .transpose()?;
                 Runtime::TheGame(EpisodeGame::new(*game, opponent, teacher, self)?)
+            }
+            Engine::Pandemic(game) => {
+                let opponent = stochastic_native(self, pd::PandemicHeuristic, seed)?;
+                let teacher = teacher_seed
+                    .map(|s| stochastic_native(&self.teacher_config(), pd::PandemicHeuristic, s))
+                    .transpose()?;
+                Runtime::Pandemic(Box::new(EpisodeGame::new(*game, opponent, teacher, self)?))
             }
         })
     }
@@ -637,6 +647,7 @@ macro_rules! dispatch {
             Runtime::LoveLetter($game) => $body,
             Runtime::SushiGo($game) => $body,
             Runtime::TheGame($game) => $body,
+            Runtime::Pandemic($game) => $body,
         }
     };
 }

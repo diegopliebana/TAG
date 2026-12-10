@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "game": {"name": "pandemic", "parameters": {"hands": "Closed"}},
+  "players": [
+    {"name": "random-a", "agent": {"type": "random"}},
+    {"name": "random-b", "agent": {"type": "random"}}
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 5000,
+  "reporting": {"format": "summary"}
+}

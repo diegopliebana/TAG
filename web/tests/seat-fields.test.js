@@ -94,3 +94,17 @@ test("The Game offers native and neural structured MCTS with seat-matched models
   assert.equal(JSON.parse(document.getElementById("bindings-1").value).value_observers, "deciding_player");
   assert.equal(readControllers(document, { players: 2 })[1].kind, "neural_mcts");
 });
+test("Pandemic offers local neural MCTS with deciding-player values", () => {
+  const { document } = fixture(3, "pandemic");
+  setModels([{id:"pandemic-3",kind:"neural_mcts",game:"pandemic",player_count:3},
+    {id:"pandemic-2",kind:"neural_mcts",game:"pandemic",player_count:2}]);
+  const select = document.getElementById("controller-1");
+  assert.deepEqual(select.options.map(option => option.value),
+    ["human", "random", "first_available", "sampled_osla", "mcts", "neural_mcts"]);
+  select.value = "neural_mcts"; select.dispatchEvent(new Event("change"));
+  assert.deepEqual(document.getElementById("model-1").options.map(option => option.value),
+    ["", "pandemic-3"]);
+  assert.equal(JSON.parse(document.getElementById("mcts-1").value).value_completion, "require_full_vector");
+  assert.equal(JSON.parse(document.getElementById("bindings-1").value).value_observers, "deciding_player");
+  assert.equal(readControllers(document, { players: 3 })[1].kind, "neural_mcts");
+});

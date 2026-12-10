@@ -38,6 +38,7 @@ Only this index and [setup](setup.md) stay at the guide root.
 | Love Letter (`loveletter`) | [Run Love Letter](games/loveletter.md) | Native experiments, private observations, Python self-play/evaluation, portable saves and browser |
 | Sushi Go! (`sushigo`) | [Run Sushi Go!](games/sushigo.md) | Native joint search, Python operations; Gymnasium/PyTorch runtime checks pending |
 | The Game (`thegame`) | [Run The Game](games/thegame.md) | Native and browser play, limited-choice communication and Random matches |
+| Pandemic (`pandemic`) | [Run Pandemic](games/pandemic.md) | Native base-game rules, open/closed hands and Random matches |
 
 For API contracts, algorithm explanations, implementation details and measurements,
 use the separate [technical reference](../reference/README.md). Each manual links

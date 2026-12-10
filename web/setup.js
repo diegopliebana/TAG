@@ -1,5 +1,10 @@
 // UI defaults mirror the current Rust game defaults. Rust validates every setup.
 export function setupFields(game) {
+  if (game === "pandemic") return [
+    { name: "players", label: "Players (2–4)", value: 2 },
+    { name: "seed", label: "Game shuffle seed (integer or auto)", value: "auto", type: "text" },
+    { name: "hands", label: "Hand visibility", value: "Open", options: ["Open","Closed"] },
+  ];
   if (game === "thegame") return [
     { name: "players", label: "Players (1–5)", value: 2 },
     { name: "seed", label: "Game shuffle seed (integer or auto)", value: "auto", type: "text" },
@@ -28,6 +33,14 @@ export function setupFields(game) {
   ];
 }
 export function readParameters(game, inputs) {
+  if (game === "pandemic") {
+    const values=Object.fromEntries(inputs.map(i=>[i.name,i.value]));
+    const players=Number(values.players);
+    if (!Number.isInteger(players)||players<2||players>4) throw new Error("Pandemic requires 2–4 players.");
+    if (!["Open","Closed"].includes(values.hands)) throw new Error("Hand visibility must be Open or Closed.");
+    const raw=values.seed?.trim();
+    return {seed:!raw||raw==="auto"?new CryptoSeeds().next():readSeed(raw),hands:values.hands};
+  }
   if (game === "thegame") {
     const values=Object.fromEntries(inputs.map(i=>[i.name,i.value]));
     const players=Number(values.players), first=Number(values.first_player);

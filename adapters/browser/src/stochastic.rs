@@ -158,7 +158,7 @@ macro_rules! stochastic_controllers {
                 },
                 s => s,
             };
-            if GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" {
+            if GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic" {
                 if let SeatSetup::NeuralMcts { bindings, .. } = &setup {
                     if bindings.value_observers.is_some_and(|v| v != tag_rust::inference::ValuePerspective::DecidingPlayer) {
                         return Err(bridge("hidden card games require deciding-player neural observations"));
@@ -189,7 +189,7 @@ macro_rules! stochastic_controllers {
                 SeatSetup::Mcts { configuration, .. } | SeatSetup::NeuralMcts { configuration, .. } => {
                     let mut settings = Settings::from_json(&configuration.to_string()).map_err(bridge)?;
                     settings.seed = Some(seed);
-                    if (GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame") && settings.value_completion != tag_rust::search::mcts::ValueCompletion::RequireFullVector {
+                    if (GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic") && settings.value_completion != tag_rust::search::mcts::ValueCompletion::RequireFullVector {
                         return Err(bridge("card games require full absolute-seat value vectors"));
                     }
                     if GAME_ID == "sushigo" && settings.tree_policy != tag_rust::search::mcts::TreePolicy::Ucb1 {
@@ -262,7 +262,7 @@ macro_rules! stochastic_controllers {
                 let ControllerSnapshot::Ai(s) = s else {
                     return SeatData::Human;
                 };
-                if GAME_ID == "thegame" && s.setup["kind"] == "random" {
+                if (GAME_ID == "thegame" || GAME_ID == "pandemic") && s.setup["kind"] == "random" {
                     return SeatData::Random(RngData::from_snapshot(s.rng));
                 }
                 SeatData::Extension {
@@ -283,7 +283,7 @@ macro_rules! stochastic_controllers {
                 if matches!(d, SeatData::Human) {
                     return Ok(Controller::Human);
                 }
-                if GAME_ID == "thegame" {
+                if GAME_ID == "thegame" || GAME_ID == "pandemic" {
                     if let SeatData::Random(data) = d {
                         let saved = data.snapshot()?;
                         if saved.stream != 0 {

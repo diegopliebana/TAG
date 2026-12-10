@@ -12,6 +12,7 @@ mod history;
 mod learned;
 mod loveletter;
 mod mcts;
+mod pandemic;
 mod random;
 mod sushigo;
 mod thegame;

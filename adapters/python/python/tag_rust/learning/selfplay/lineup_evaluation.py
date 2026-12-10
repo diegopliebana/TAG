@@ -108,13 +108,34 @@ def evaluate_lineup(settings,snapshot,cycle):
     started = time.perf_counter()
     for index in range(evaluation.games):
         logical = first+index
-        seat = logical%settings.players if evaluation.positions=="rotate" else evaluation.candidate_seat
+        seat = (((logical//settings.players + logical%settings.players)%settings.players
+                 if settings.game=="pandemic" else logical%settings.players)
+                if evaluation.positions=="rotate" else evaluation.candidate_seat)
+        if settings.game == "pandemic":
+            # The first player is determined by the deal. Select a deterministic
+            # chance stream that covers each candidate-relative starting seat.
+            relative = logical%settings.players
+            target_first = (seat-relative)%settings.players
+            for attempt in range(128):
+                candidate_parameters = game_parameters(settings,logical,phase="evaluation")
+                candidate_parameters["seed"] = workflow_seed(settings,"evaluation",logical,purpose=f"game-chance:{attempt}")
+                with create(settings.game,candidate_parameters,players=settings.players,
+                            max_cells=settings.limits.max_cells,max_bytes=settings.limits.max_request_bytes) as trial:
+                    if trial.next_player == target_first:
+                        parameters = candidate_parameters
+                        break
+            else:
+                raise RuntimeError("could not balance Pandemic first-player positions within 128 seeds")
+        else:
+            parameters = game_parameters(settings,logical,phase="evaluation")
         actual = lineup(settings,logical,seat)
-        parameters = game_parameters(settings,logical,phase="evaluation")
         row = {"game_id":logical,"candidate_seat":seat,"game_seed":parameters["seed"],"lineup":actual,
                "moves":0,"status":"failed","outcomes":None}
         if settings.game in ("loveletter", "thegame"):
             row["first_player"] = parameters["first_player"]
+        if settings.game == "pandemic":
+            row["first_player"] = target_first
+            row["candidate_relative_position"] = relative
         actions = []
         decisions = []
         try:
@@ -135,6 +156,12 @@ def evaluate_lineup(settings,snapshot,cycle):
                         row["status"] = "completed" if result["reason"]=="finished" else "truncated"
                         state = json.loads(native.state(game._native))
                         row["scores"] = state["scores"]
+                        if settings.game == "pandemic":
+                            context = game.observe(0,("context",)).payloads["context"]
+                            row["public_progress"] = {"turns":int(context[1]),"outbreaks":int(context[2]),
+                                "infection_rate_index":int(context[3]),"player_deck_count":int(context[4]),
+                                "infection_deck_count":int(context[5]),
+                                "cures":int(sum(context[10:14]))}
                         if settings.game == "thegame":
                             scores = state["scores"]
                             if (len(scores) != settings.players or len(set(scores)) != 1
@@ -143,6 +170,10 @@ def evaluate_lineup(settings,snapshot,cycle):
                             row["score"] = int(scores[0])
                         if row["status"] == "completed":
                             terminal_rewards(state["outcomes"])
+                            if settings.game == "pandemic" and (
+                                len(set(state["outcomes"])) != 1 or state["outcomes"][0] not in (1,3)
+                            ):
+                                raise ValueError("Pandemic evaluation requires one shared terminal result")
                             if settings.game == "thegame" and (len(set(state["outcomes"])) != 1
                                 or (state["outcomes"][0] == 1) != (row["score"] == 98)):
                                 raise ValueError("The Game native team result/score differ")
@@ -181,7 +212,7 @@ def evaluate_lineup(settings,snapshot,cycle):
     per_seat,combined = summarize(rows,settings.players,evaluation.ranking,team_score=settings.game == "thegame")
     return {"enabled":True,"model_identity":snapshot.identity,
         **({"information_access":"privileged-research", "game":settings.game, "players":settings.players,
-            "parameters":json.loads(json.dumps(settings.parameters))} if settings.game in ("loveletter", "thegame") else {}),"master_seed":settings.seed,
+            "parameters":json.loads(json.dumps(settings.parameters))} if settings.game in ("loveletter", "thegame", "pandemic") else {}),"master_seed":settings.seed,
         "seed_derivation_version":2,"root_noise":False,"move_policy":"most_visits",
         "requested_games":evaluation.games,"attempted_games":len(rows),"completed_games":combined["games"],
         "truncated_games":combined["truncated"],"failed_games":combined["failed"],

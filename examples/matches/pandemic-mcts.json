@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "game": {"name": "pandemic", "parameters": {"hands": "Closed"}},
+  "players": [
+    {
+      "name": "native-mcts",
+      "agent": {
+        "type": "mcts",
+        "config": {
+          "schema_version": 1,
+          "rollout_length": 0,
+          "budgets": {"iterations": 8},
+          "state_evaluator": {"name": "game_heuristic"}
+        }
+      }
+    },
+    {"name": "random", "agent": {"type": "random"}}
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 5000,
+  "reporting": {"format": "summary"}
+}

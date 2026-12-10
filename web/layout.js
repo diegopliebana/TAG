@@ -13,7 +13,25 @@ const startingViews = {
   loveletter: { display: "fit", zoom: 100 },
   sushigo: { display: "scrollable", zoom: 80 },
   thegame: { display: "scrollable", zoom: 100 },
+  pandemic: { display: "fit", zoom: 100 },
 };
+const historyToggle = document.querySelector("#history-toggle");
+const historyClose = document.querySelector("#history-close");
+const historyPanel = document.querySelector("#game-review");
+function showHistory(open) {
+  if (open) for (const menu of document.querySelectorAll(".toolbar-menus > details")) menu.open = false;
+  historyPanel.hidden = !open;
+  historyToggle.setAttribute("aria-expanded", String(open));
+  sizeTable();
+}
+historyToggle.addEventListener("click", () => showHistory(historyPanel.hidden));
+historyClose.addEventListener("click", () => { showHistory(false); historyToggle.focus(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !historyPanel.hidden && !document.querySelector("dialog[open]")) {
+    showHistory(false);
+    historyToggle.focus();
+  }
+});
 function sizeTable() {
   for (const menu of document.querySelectorAll(".toolbar-menus > details")) {
     // Right-align each dropdown with its own button; leave room at the left edge.
@@ -21,6 +39,7 @@ function sizeTable() {
   }
   const toolbarHeight = toolbar.getBoundingClientRect().height;
   document.documentElement.style.setProperty("--toolbar-height", `${toolbarHeight}px`);
+  document.documentElement.style.setProperty("--toolbar-bottom", `${toolbar.getBoundingClientRect().bottom}px`);
   // All panel space outside the board: headings, players, captions and padding.
   const chrome = panel.getBoundingClientRect().height - board.getBoundingClientRect().height;
   panel.style.setProperty("--board-chrome", `${chrome}px`);
@@ -45,6 +64,11 @@ function sizeTable() {
   }
   if (board.querySelector(".thegame-board")) {
     board.style.setProperty("--thegame-scale", display.value === "fit" ? "1" : String(Number(zoom.value) / 100));
+    board.style.removeProperty("--cell");
+    return;
+  }
+  if (board.querySelector(".pandemic-board")) {
+    board.style.setProperty("--pandemic-scale", display.value === "fit" ? "1" : String(Number(zoom.value) / 100));
     board.style.removeProperty("--cell");
     return;
   }
@@ -90,7 +114,7 @@ window.addEventListener("tag-game-started", event => {
 });
 function changeZoom() {
   // Keep the same board point at the viewport center while changing its scale.
-  const scaleProperty = board.querySelector(".loveletter-table") ? "--letter-scale" : board.querySelector(".sushigo-board") ? "--sushi-scale" : board.querySelector(".thegame-board") ? "--thegame-scale" : "--cell";
+  const scaleProperty = board.querySelector(".loveletter-table") ? "--letter-scale" : board.querySelector(".sushigo-board") ? "--sushi-scale" : board.querySelector(".thegame-board") ? "--thegame-scale" : board.querySelector(".pandemic-board") ? "--pandemic-scale" : "--cell";
   const previousCell = parseFloat(getComputedStyle(board).getPropertyValue(scaleProperty));
   const padding = getComputedStyle(board);
   const centerX = board.scrollLeft + board.clientWidth / 2 - parseFloat(padding.paddingLeft);

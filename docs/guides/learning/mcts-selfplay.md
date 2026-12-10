@@ -123,6 +123,22 @@ the top-level master seed, and the first card player rotates unless fixed in
 `parameters.first_player`. The [game manual](../games/thegame.md#train-and-evaluate)
 gives a separate frozen-model evaluation command.
 
+### Train Pandemic
+
+```powershell
+.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json
+```
+
+The [Pandemic configuration](../../../examples/selfplay/pandemic.json) is a
+one-game, one-update workflow check. Copy it to choose 2–4 seats, Open or
+Closed hands, model widths, search budgets, games and optimizer settings. It
+saves the portable model, completed-cycle checkpoint and report under
+`results/`. Keep `model.value_output: "players"` and
+`search.value_completion: "require_full_vector"`. Every seat receives the
+same terminal +1 win or -1 loss; public outbreak and cure counts remain
+diagnostics. See the [game manual](../games/pandemic.md#train-and-evaluate)
+for evaluation, native inference and browser use.
+
 ## Configure the experiment
 
 | JSON setting | Controls |

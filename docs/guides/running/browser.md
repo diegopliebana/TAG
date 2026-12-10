@@ -32,7 +32,7 @@ use `.venv/bin/python -m http.server 8080 --bind 127.0.0.1 --directory web`.
    the search JSON seed. For a learned controller, load its evaluation `.json`
    and select the matching model in the picker.
 4. Press **Start game**. Human/AI games respond automatically; AI-only games start
-   paused. Use **AI step**, **Play live** or **Pause**, and adjust the move delay.
+   paused. Use **AI step**, **Play** or **Pause**; set the move delay under **Controls**.
 
 [Model compatibility](../agents/models.md) explains which training exports each
 controller accepts. Inference runs locally in Rust/Wasm. Seeds come from Web
@@ -40,10 +40,11 @@ Crypto unless entered explicitly; follow the shared [reproducibility instruction
 
 ## Review and continue
 
-Previous/Next and recording playback visit recorded positions without advancing
+Open **History** in the top bar to see the action log, branches and navigation.
+Close it to give the board the full table width. Previous/Next and recording playback visit recorded positions without advancing
 the live game or its agents. Historical positions are read-only. **Fork** creates
 a continuation; retain controllers or replace seats. **Reset** returns to that
-session's initial position. Reviewing history never grants access to information
+session's initial position and is under **Controls**. Reviewing history never grants access to information
 that the selected observer could not know at that position.
 
 ## Save and load
@@ -69,12 +70,18 @@ together after the last speaker. The active player then places cards on the
 four piles and ends the turn when the minimum is met. See the
 [game manual](../games/thegame.md#play-in-the-browser).
 
+For Pandemic, choose Human or Random seats. The city map shows disease cubes,
+stations and pawns; the action groups include event windows and reactions. See
+the [Pandemic manual](../games/pandemic.md#play-in-the-browser) for hand visibility
+and file privacy.
+
 ## Display controls
 
 Settings offers theme, sound, reduced motion, **Fit** and **Scrollable** board
 display. Each new game starts with its own display setting: Sushi Go! uses
 **Scrollable** at 80% zoom, The Game uses **Scrollable** at 100%, and the
-other games use **Fit** at 100%. Scrollable
+other games, including Pandemic, use **Fit** at 100%. Pandemic's map fills the
+available table width; on narrow screens, pan horizontally to inspect cities. Scrollable
 display enables zoom. Manual changes remain in effect during the current
 session. On narrow screens, setup fields stack
 vertically. Each game's manual explains any additional views, card/board controls

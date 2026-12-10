@@ -29,6 +29,11 @@ speaker, and a completed message round becomes public before card placement.
 Its ordinary view contains one hand and public team progress. A privileged
 reveal can inspect other hands without changing game or agent state.
 
+Pandemic also uses the sequential session. Human or Random seats make main
+actions and resolve event, consent, Forecast and discard decisions on the city
+map. Closed hands and Forecast previews follow the selected observer; privileged
+reveal is a separate inspection view.
+
 A rule execution failure reports its original error and stops the live session.
 Further move requests return `game_stopped`; reset or restore a valid recorded
 position to continue. This is separate from a normal win, draw or loss. Invalid

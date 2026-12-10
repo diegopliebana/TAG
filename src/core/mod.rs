@@ -8,6 +8,7 @@
 pub mod cards;
 pub mod checkpoint;
 pub mod evaluation;
+pub mod graph;
 pub mod grid;
 pub mod joint;
 pub mod outcomes;

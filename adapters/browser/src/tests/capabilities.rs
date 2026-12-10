@@ -84,6 +84,7 @@ impl BrowserGame for TinyGame {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            pandemic: None,
             width: 1,
             height: 1,
             cells: vec![finished.then_some(0)],

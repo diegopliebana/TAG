@@ -157,6 +157,13 @@ impl Engine {
                     Decision::Player(actor) => Stop::Human(actor.index()),
                 }),
             },
+            Self::Pandemic(game) => Progress {
+                moves: 0,
+                stop: Ok(match game.session.next_player() {
+                    Decision::Finished => Stop::Finished,
+                    Decision::Player(actor) => Stop::Human(actor.index()),
+                }),
+            },
         }
     }
     pub fn resume(
@@ -192,6 +199,13 @@ impl Engine {
                 moves: 0,
                 stop: Err(crate::engine::unsupported_game(
                     "The Game",
+                    "external evaluation",
+                )),
+            },
+            Self::Pandemic(_) => Progress {
+                moves: 0,
+                stop: Err(crate::engine::unsupported_game(
+                    "Pandemic",
                     "external evaluation",
                 )),
             },

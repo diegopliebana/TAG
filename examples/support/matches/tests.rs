@@ -71,6 +71,24 @@ fn the_game_native_mcts_runs_with_rotated_seats_and_fixed_seeds() {
     );
 }
 
+#[test]
+fn pandemic_native_mcts_runs_with_rotated_seats_and_fixed_seeds() {
+    let search = json!({"type":"mcts","config":{"schema_version":1,
+        "rollout_length":0,"budgets":{"iterations":8},
+        "state_evaluator":{"name":"game_heuristic"}}});
+    let mut value = configuration("pandemic", search, random());
+    value["game"]["parameters"] = json!({"hands":"Closed"});
+    value["games"] = json!(2);
+    value["max_actions"] = json!(16);
+    let settings = resolve(value).unwrap();
+    let first = run(&settings).unwrap();
+    let repeat = run(&settings).unwrap();
+    assert_eq!(first, repeat);
+    assert!(first.failure.is_none(), "{:?}", first.failure);
+    assert_eq!(first.games[0].seats, [0, 1]);
+    assert_eq!(first.games[1].seats, [1, 0]);
+}
+
 #[cfg(feature = "inference")]
 #[test]
 fn neural_matches_validate_models_and_run_both_heads_on_each_game() {

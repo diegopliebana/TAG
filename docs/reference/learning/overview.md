@@ -150,8 +150,8 @@ Rust and optional batched model evaluation through Python.
 targets, trains the next model and saves completed-cycle checkpoints.
 [Local inference](local-mcts.md) uses those exports for browser MCTS and general
 neural matches/tournaments without a Python process during play. Browser MCTS
-supports all six implemented games; native local neural experiment registration supports
-Tic-Tac-Toe and Connect 4.
+supports the implemented learning games; native local neural experiment
+registration supports Tic-Tac-Toe, Connect 4, The Game and Pandemic.
 
 Use the [learning index](README.md) to choose an encoding, inference or training
 reference, and the [training guides](../../guides/learning/README.md) for commands.

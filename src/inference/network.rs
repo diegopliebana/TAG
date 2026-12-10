@@ -152,7 +152,9 @@ impl Network {
             return Err(invalid("hidden layers exceed 512 units"));
         }
         let actions = positive(&contract["actions"]["size"])?;
-        if actions > 4096
+        // Pandemic's fixed IDs include target/card combinations even though
+        // only a small fraction is legal at one decision.
+        if actions > 100_000
             || !matches!(
                 contract["actions"]["mapping"].as_str(),
                 Some("cell_x_major" | "column" | "indexed")

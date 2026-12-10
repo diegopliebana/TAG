@@ -3,7 +3,8 @@
 The browser supports Tic-Tac-Toe, Connect 4, 2–4-player Can't Stop and Love
 Letter, and 2–5-player Sushi Go!. For setup, play, models, zoom, action information screens and saves, use
 the [browser manual](../docs/guides/running/browser.md). The Game also supports
-1–5 cooperative players with Human and Random controllers. This page owns build,
+1–5 cooperative players, and Pandemic supports 2–4 cooperative players with
+Human, Random, sampled OSLA, MCTS and local Neural MCTS controllers. This page owns build,
 launch and developer validation commands.
 
 ## Prerequisites

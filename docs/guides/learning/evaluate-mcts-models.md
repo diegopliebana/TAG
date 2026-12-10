@@ -26,6 +26,19 @@ completed candidate games. The Game has no individual finishing rank, so omit
 `ranking`. Solo evaluation needs no teammate. The [game manual](../games/thegame.md)
 explains its starting-seat and communication settings.
 
+For Pandemic, train with `examples/selfplay/pandemic.json`, then run:
+
+```powershell
+.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_evaluate.py --model results/pandemic-model.json --config examples/evaluation/pandemic.json
+```
+
+The candidate and native opponents are teammates. The report records the
+candidate's absolute seat, position relative to the deal-determined first
+player, shared win/loss, and public cure, outbreak and deck progress. It does
+not assign individual finishing ranks. A complete balance of candidate seats
+and relative first-player positions uses a multiple of the square of the seat
+count; the two-seat example requests four games.
+
 The command prints the resolved master seed, model identity and JSON report.
 The configuration's `output.report_file` selects where full results are saved;
 change it for a separate experiment. Input model/config files cannot also be the

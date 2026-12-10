@@ -6,8 +6,8 @@ use crate::protocol::*;
 use crate::runtime::{Runtime, integer};
 use tag_rust::games::{
     cantstop::CantStopForwardModel, connect4::Connect4ForwardModel,
-    loveletter::LoveLetterForwardModel, thegame::TheGameForwardModel,
-    tictactoe::TicTacToeForwardModel,
+    loveletter::LoveLetterForwardModel, pandemic::PandemicForwardModel,
+    thegame::TheGameForwardModel, tictactoe::TicTacToeForwardModel,
 };
 
 pub(crate) enum GameSession {
@@ -17,6 +17,7 @@ pub(crate) enum GameSession {
     Loveletter(Box<Runtime<LoveLetterForwardModel>>),
     Sushigo(Box<crate::joint_runtime::JointRuntime>),
     Thegame(Box<Runtime<TheGameForwardModel>>),
+    Pandemic(Box<Runtime<PandemicForwardModel>>),
 }
 impl GameSession {
     fn import(
@@ -27,6 +28,10 @@ impl GameSession {
         let header: serde_json::Value = serde_json::from_str(text)
             .map_err(|e| BridgeError::new("invalid_file", e.to_string()))?;
         match header["versions"]["game"].as_str() {
+            Some("pandemic") => {
+                Runtime::import_with_models(text, PandemicForwardModel, controllers, models)
+                    .map(|(r, d, n)| (Self::Pandemic(Box::new(r)), d, n))
+            }
             Some("thegame") => {
                 Runtime::import_with_models(text, TheGameForwardModel, controllers, models)
                     .map(|(r, d, n)| (Self::Thegame(Box::new(r)), d, n))
@@ -70,6 +75,7 @@ impl GameSession {
             Self::Loveletter(r) => r.export(scope, cursor, delay),
             Self::Sushigo(r) => r.export(scope, cursor, delay),
             Self::Thegame(r) => r.export(scope, cursor, delay),
+            Self::Pandemic(r) => r.export(scope, cursor, delay),
         }
     }
     fn file_data(&mut self) -> Result<(PublicView, PublicView, serde_json::Value), BridgeError> {
@@ -80,6 +86,7 @@ impl GameSession {
             Self::Loveletter(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
             Self::Sushigo(r) => r.file_data(),
             Self::Thegame(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
+            Self::Pandemic(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
         }
     }
     fn create(
@@ -89,6 +96,10 @@ impl GameSession {
         models: &crate::learned::Registry,
     ) -> Result<Self, BridgeError> {
         match game {
+            GameKind::Pandemic => {
+                Runtime::create_with_models(PandemicForwardModel, parameters, controllers, models)
+                    .map(|r| Self::Pandemic(Box::new(r)))
+            }
             GameKind::Thegame => {
                 Runtime::create_with_models(TheGameForwardModel, parameters, controllers, models)
                     .map(|r| Self::Thegame(Box::new(r)))
@@ -123,6 +134,7 @@ impl GameSession {
             Self::Loveletter(g) => g.view(None),
             Self::Sushigo(g) => g.view(None),
             Self::Thegame(g) => g.view(None),
+            Self::Pandemic(g) => g.view(None),
         }
     }
     fn execute(
@@ -137,6 +149,7 @@ impl GameSession {
             Self::Loveletter(g) => g.execute(command, version),
             Self::Sushigo(g) => g.execute(command, version),
             Self::Thegame(g) => g.execute(command, version),
+            Self::Pandemic(g) => g.execute(command, version),
         }
     }
 }
@@ -298,6 +311,7 @@ impl BrowserEngine {
                             GameSession::Loveletter(r) => r.predict_model(&model_id, observer)?,
                             GameSession::Sushigo(r) => r.predict_model(&model_id, observer)?,
                             GameSession::Thegame(r) => r.predict_model(&model_id, observer)?,
+                            GameSession::Pandemic(r) => r.predict_model(&model_id, observer)?,
                         }
                         .to_string(),
                     );
@@ -420,6 +434,7 @@ impl GameSession {
             Self::Loveletter(r) => r.models = models.clone(),
             Self::Sushigo(r) => r.update_models(models),
             Self::Thegame(r) => r.models = models.clone(),
+            Self::Pandemic(r) => r.models = models.clone(),
         }
     }
 }

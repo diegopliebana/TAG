@@ -219,6 +219,7 @@ impl BrowserGame for Game {
                 "hand":o.hand,"observer":o.observer.index(),"public_only":false,
                 "action_paths":action_paths,
             })),
+            pandemic: None,
             width: 4,
             height: 1,
             cells: Vec::new(),

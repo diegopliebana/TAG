@@ -319,6 +319,13 @@ def create(name: str, parameters: Mapping[str, object] | None = None, *, players
             return [normalize(item, label) for item in value]
         if label == "communication" and value in ("limited_choices", "silent"):
             return value
+        if label == "hands" and value in ("Open", "Closed"):
+            return value
+        if label == "fixed_roles" and value in (
+            "ContingencyPlanner", "Dispatcher", "Medic", "OperationsExpert",
+            "QuarantineSpecialist", "Researcher", "Scientist",
+        ):
+            return value
         result = _integer(value, label)
         if result > 2**64-1:
             raise OverflowError(f"{label} exceeds the unsigned 64-bit range")

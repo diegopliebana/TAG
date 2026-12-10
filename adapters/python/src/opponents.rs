@@ -13,6 +13,7 @@ use tag_rust::{
     games::{
         cantstop::{CantStopForwardModel, CantStopProgress},
         loveletter::{LoveLetterForwardModel, LoveLetterHeuristic},
+        pandemic::{PandemicForwardModel, PandemicHeuristic},
         sushigo::{SushiGoForwardModel, SushiGoHeuristic},
         thegame::{TheGameForwardModel, TheGameHeuristic},
     },
@@ -409,12 +410,23 @@ backend!(
         json!({"actor":actor,"action_id":id})
     }
 );
+backend!(
+    pandemic,
+    Pandemic,
+    PandemicForwardModel,
+    PandemicHeuristic,
+    (),
+    |_game: &crate::engine::Game<PandemicForwardModel>, actor: usize, id: usize| {
+        json!({"actor":actor,"action_id":id})
+    }
+);
 
 enum Backend {
     CantStop(cantstop::NativeOpponents),
     LoveLetter(loveletter::NativeOpponents),
     SushiGo(sushigo::NativeOpponents),
     TheGame(thegame::NativeOpponents),
+    Pandemic(pandemic::NativeOpponents),
 }
 /// Persistent native opponents, bound to a single live game and its position.
 #[pyclass(module = "tag_rust._engine")]
@@ -428,6 +440,7 @@ macro_rules! dispatch {
             Backend::LoveLetter(runtime) => runtime.$method($($arg),*),
             Backend::SushiGo(runtime) => runtime.$method($($arg),*),
             Backend::TheGame(runtime) => runtime.$method($($arg),*),
+            Backend::Pandemic(runtime) => runtime.$method($($arg),*),
         }
     };
 }
@@ -460,9 +473,15 @@ impl NativeOpponents {
                 candidate,
                 agents_json,
             )?),
+            Engine::Pandemic(_) => Backend::Pandemic(pandemic::NativeOpponents::new(
+                py,
+                game,
+                candidate,
+                agents_json,
+            )?),
             _ => {
                 return Err(PyValueError::new_err(
-                    "native lineups support Can't Stop, Love Letter, Sushi Go! and The Game",
+                    "native lineups support Can't Stop, Love Letter, Sushi Go!, The Game and Pandemic",
                 ));
             }
         };
@@ -493,6 +512,7 @@ impl NativeOpponents {
             Backend::LoveLetter(runtime) => runtime.state(py, game),
             Backend::SushiGo(runtime) => runtime.state(py, game),
             Backend::TheGame(runtime) => runtime.state(py, game),
+            Backend::Pandemic(runtime) => runtime.state(py, game),
         }
     }
 }

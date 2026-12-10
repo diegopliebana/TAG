@@ -7,11 +7,11 @@ master seed once and returns a report. It does not construct a training session,
 update model weights, add examples or consume training minibatch/PyTorch streams.
 
 The existing placement-game evaluation path keeps its two-player native-MCTS
-opponent behaviour and version-1 seeds. Can't Stop, Love Letter, Sushi Go! and
-The Game use the native lineup implementation; The Game also supports solo
-evaluation. Its lineup members are cooperative teammates. Every seat shares
-the same win/loss and cards-placed score, and the report gives the candidate's
-per-seat and combined mean score. Individual score ranking is unavailable.
+opponent behaviour and version-1 seeds. Can't Stop, Love Letter, Sushi Go!,
+The Game and Pandemic use the native lineup implementation; The Game also
+supports solo evaluation. The Game and Pandemic lineups are cooperative teams.
+Every seat shares the win/loss; The Game additionally reports its cards-placed
+score. Individual score ranking is unavailable for those two games.
 
 ## Configuration and compatibility
 
@@ -58,6 +58,17 @@ all candidate/starter pairings. An explicit `parameters.first_player` fixes the
 starter; this is independent of `evaluation.positions`, which controls candidate
 seats only. Self-play keeps its existing starter schedule.
 
+Pandemic's first player comes from the deal. Rotating evaluation assigns the
+candidate seat as `(logical_game_id // player_count + logical_game_id %
+player_count) % player_count` and the relative first-player position as
+`logical_game_id % player_count`. For a
+fixed candidate seat, only the latter rotates. For each game, the evaluator
+tries up to 128 independent, derived chance seeds and selects the first deal
+with the required starter. A full N-by-N balance takes a multiple of N-squared
+games. Reports record the selected chance seed, first player and relative
+position; an exhausted search is a reported failure. These seed trials affect
+evaluation only, never training collection.
+
 Native opponents fill increasing remaining seat IDs in declared order. Fixed
 seats retain that same opponent placement convention. Reports preserve each
 actual lineup instead of inferring it from a combined result.
@@ -65,7 +76,8 @@ actual lineup instead of inferring it from a combined result.
 The lineup games use the [seed recipe version 2](mcts-selfplay.md#stochastic-self-play-seed-recipe),
 with phase `evaluation` separating it from training collection:
 
-- `game-chance`, logical game ID and ply 0: real-game chance seed.
+- `game-chance`, logical game ID and ply 0: real-game chance seed. Pandemic
+  evaluation uses `game-chance:{attempt}` for its deal-balanced seed trials.
 - `opponent:{name}`, logical game ID and ply 0: each native controller's initial
   seed, tied to its identity rather than its seat. Its native RNG progress then
   continues throughout the game.

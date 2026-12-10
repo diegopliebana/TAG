@@ -451,6 +451,10 @@ game_registry!(
     crate::games::thegame::TheGameForwardModel,
     crate::games::thegame::TheGameHeuristic
 );
+game_registry!(
+    crate::games::pandemic::PandemicForwardModel,
+    crate::games::pandemic::PandemicHeuristic
+);
 
 // Love Letter returns every player's value from their own sampled observation.
 struct LoveLetterEvaluator;

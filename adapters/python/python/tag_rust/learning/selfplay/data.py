@@ -97,7 +97,7 @@ def validate_example(example,contract,*,max_bytes):
             raise ValueError("invalid recorded observation metadata/action mapping")
     if any(obs.next_player != example.actor for obs in example.observations):
         raise ValueError("example observations disagree about the acting player")
-    if contract.identity.game in ("loveletter", "sushigo"):
+    if contract.identity.game in ("loveletter", "sushigo", "pandemic"):
         if contract.value.players != tuple(range(players)) or "last_private_history" in {
             tensor.name for tensor in contract.tensors
         }:
@@ -115,6 +115,8 @@ def validate_example(example,contract,*,max_bytes):
         raise ValueError("invalid policy, visits or complete terminal reward vector")
     if contract.identity.game in ("loveletter", "sushigo") and (not (values == 1).any() or (values == 0).any()):
         raise ValueError("whole-game targets require winners and win/loss values only")
+    if contract.identity.game == "pandemic" and (len(set(values.tolist())) != 1 or values[0] not in (-1.,1.)):
+        raise ValueError("Pandemic targets require a shared terminal win/loss value")
     actor = next(obs for obs in example.observations if obs.observer == example.actor)
     total = sum(int(value) for value in visits)
     forced = example.search_report.get("forced") is True

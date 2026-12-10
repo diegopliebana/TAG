@@ -47,6 +47,7 @@ const GAME_REGISTRY: &[GameRegistration] = &[
     GameRegistration::new::<tag_rust::games::cantstop::CantStopForwardModel>("cantstop"),
     GameRegistration::new::<tag_rust::games::loveletter::LoveLetterForwardModel>("loveletter"),
     GameRegistration::new::<tag_rust::games::thegame::TheGameForwardModel>("thegame"),
+    GameRegistration::new::<tag_rust::games::pandemic::PandemicForwardModel>("pandemic"),
 ];
 fn registration(name: &str) -> Result<&'static GameRegistration> {
     GAME_REGISTRY

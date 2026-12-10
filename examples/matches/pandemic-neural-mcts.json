@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "game": {"name": "pandemic", "parameters": {"hands": "Open"}},
+  "players": [
+    {
+      "name": "local-neural-mcts",
+      "agent": {
+        "type": "neural_mcts",
+        "model_file": "../../results/pandemic-model.json",
+        "config": {
+          "schema_version": 1,
+          "tree_policy": "puct",
+          "rollout_length": 0,
+          "budgets": {"iterations": 2},
+          "value_completion": "require_full_vector",
+          "state_evaluator": {"name": "network_value"},
+          "puct_preferences": {
+            "source": "probabilities",
+            "evaluator": {"name": "network_policy"}
+          }
+        },
+        "bindings": {
+          "value": "network_value",
+          "policy": "network_policy",
+          "value_observers": "deciding_player"
+        }
+      }
+    },
+    {"name": "random", "agent": {"type": "random"}}
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 1024,
+  "reporting": {"format": "summary"}
+}

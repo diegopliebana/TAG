@@ -322,6 +322,66 @@ impl MatchGame for tag_rust::games::thegame::TheGameForwardModel {
     }
 }
 
+impl MatchGame for tag_rust::games::pandemic::PandemicForwardModel {
+    const STOCHASTIC: bool = true;
+    fn registry() -> EvaluatorRegistry<Self> {
+        Self::native_evaluators()
+    }
+    fn osla(seed: u64, repetitions: std::num::NonZeroU32) -> Result<MatchAgent<Self>> {
+        Ok(native(SampledOslaAgent::new(
+            tag_rust::games::pandemic::PandemicHeuristic,
+            seed,
+            repetitions,
+        )))
+    }
+    fn mcts(settings: Settings, registry: &EvaluatorRegistry<Self>) -> Result<MatchAgent<Self>> {
+        native_mcts(settings, registry)
+    }
+    fn game_seed(parameters: &Self::Parameters) -> Option<u64> {
+        Some(parameters.seed)
+    }
+    fn with_game_seed(parameters: &Self::Parameters, seed: u64) -> Self::Parameters {
+        tag_rust::games::pandemic::Parameters {
+            seed,
+            ..parameters.clone()
+        }
+    }
+    #[cfg(feature = "inference")]
+    fn neural(player: &ResolvedPlayer, seed: u64) -> Result<MatchAgent<Self>> {
+        sampled_neural::<Self>(player, seed)
+    }
+    #[cfg(feature = "inference")]
+    fn validate_neural_model(
+        &self,
+        parameters: &Self::Parameters,
+        players: usize,
+        model: &tag_rust::inference::LocalMctsModel,
+    ) -> Result<()> {
+        use tag_rust::inference::ValuePerspective;
+        use tag_rust::learning::{LearningGame, LearningLimits};
+        model
+            .model()
+            .validate_spec(&self.learning_spec_for_players(
+                parameters,
+                players,
+                LearningLimits::default(),
+            )?)?;
+        let expected = (0..players).collect::<Vec<_>>();
+        if model.model().network().and_then(|net| net.value_players()) != Some(expected.as_slice())
+        {
+            return Err("Pandemic requires full absolute-seat team values".into());
+        }
+        if model
+            .bindings()
+            .value_observers
+            .is_some_and(|value| value != ValuePerspective::DecidingPlayer)
+        {
+            return Err("Pandemic requires deciding-player neural observations".into());
+        }
+        Ok(())
+    }
+}
+
 /// The wrapper owns a concrete agent and translates its errors for the CLI.
 /// Dynamic dispatch here permits optional game capabilities without requiring
 /// every game to implement a heuristic or a replay controller enum.

@@ -46,6 +46,7 @@ pub enum GameKind {
     Loveletter,
     Sushigo,
     Thegame,
+    Pandemic,
 }
 /// Explicit seat policy; AI randomness is initialized independently per seat.
 #[derive(Clone, Debug, Serialize, Deserialize)] // Clone: owned seed strings.
@@ -168,6 +169,8 @@ pub struct BoardView {
     pub sushigo: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thegame: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pandemic: Option<Value>,
     pub width: usize,
     pub height: usize,
     pub cells: Vec<Option<usize>>,

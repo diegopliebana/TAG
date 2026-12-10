@@ -44,7 +44,7 @@ class SelfPlaySession:
         self.runtime = runtime_identity()
         with create(settings.game,game_parameters(settings,0),players=settings.players,max_cells=settings.limits.max_cells,
                     max_bytes=settings.limits.max_request_bytes) as game:
-            if settings.evaluation.enabled and settings.players != 2 and settings.game not in ("cantstop", "loveletter", "sushigo", "thegame"):
+            if settings.evaluation.enabled and settings.players != 2 and settings.game not in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic"):
                 raise ValueError("candidate/opponent evaluation currently requires two players")
             players = None if settings.model.value_output == "observer" else (settings.model.value_players or tuple(range(settings.players)))
             if players is not None and set(players) != set(range(settings.players)):
@@ -60,6 +60,9 @@ class SelfPlaySession:
             parameter_count += (widths[-1]+1)*(contract.actions.size+contract.value.size)
             if parameter_count > settings.limits.max_model_parameters:
                 raise MemoryError("model exceeds max_model_parameters")
+            if settings.game == "pandemic" and (parameter_count > 1_000_000 or
+                    parameter_count*27 + 65536 > 10*1024*1024):
+                raise MemoryError("Pandemic portable model exceeds native/browser parameter or 10 MiB JSON budget; reduce model.hidden_sizes")
             with torch.random.fork_rng(devices=[]):
                 torch.manual_seed(workflow_seed(settings,"initialization",purpose="model"))
                 if initial_model is None:
@@ -79,7 +82,7 @@ class SelfPlaySession:
             with start_search(game,settings,prototype,neural_evaluator(FrozenModel(self.model))):
                 pass
             if settings.evaluation.enabled:
-                if settings.game in ("cantstop", "loveletter", "sushigo", "thegame"):
+                if settings.game in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic"):
                     from .lineup_evaluation import validate_lineup
                     validate_lineup(settings,FrozenModel(self.model),game)
                 else:
@@ -175,7 +178,7 @@ class SelfPlaySession:
                           **({"first_player":(game_parameters(self.settings,game.game_id)["first_player"]
                                                if self.settings.game == "thegame" else game.positions[0].actor),
                               "actions":[position.action for position in game.positions]}
-                             if self.settings.game in ("loveletter", "sushigo", "thegame") else {}),
+                             if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic") else {}),
                           **({"game_seed":game.game_seed} if game.game_seed is not None else {}),
                           **({"score":game.score} if game.score is not None else {})} for game in collected.games],
                 "collection":collected.metrics,"optimization":updates,"training_ms":training_ms,
@@ -211,6 +214,6 @@ class SelfPlaySession:
                 "initial_identity":self.initial_identity,"settings":self.settings.document(),
                 "model_context":{"observers":list(range(self.settings.players)),
                     "turn_context":"any_turn" if self.model.contract.value.players is None else "own_turn"}}
-        if self.settings.game in ("loveletter", "sushigo", "thegame"):
+        if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
             result["information_access"] = "privileged-research"
         return result

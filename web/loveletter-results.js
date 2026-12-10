@@ -1,6 +1,7 @@
 // Explain an accepted transition using event-time public facts and one observer's
 // private experiences. Never infer an earlier hand from the new live hand/deck.
 import { cardTitle, renderLetterCard } from "./loveletter-board.js";
+import { renderInfectionResult } from "./pandemic-results.js";
 
 export function shouldShowActionResult(before, after, always = false) {
   const current = after?.board?.loveletter, previous = before?.board?.loveletter;
@@ -123,6 +124,11 @@ export class ActionResultStep {
   show(result) {
     this.cancel();
     this.title.textContent=result.title;
+    if(result.kind==="pandemic_infection"){
+      renderInfectionResult(this.body,result);
+      const finished=new Promise(resolve=>this.resolve=resolve);
+      this.dialog.returnValue="";this.dialog.showModal();return finished;
+    }
     const document=this.body.ownerDocument;
     const context=document.createElement("p");context.textContent=result.observer===null?"Public action information":`Player ${result.observer}'s view`;
     this.body.append(context);

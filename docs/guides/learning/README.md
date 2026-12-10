@@ -7,14 +7,14 @@ shows the command, output files and how to continue or evaluate training.
 |---|---|---|
 | A small Q-table | [Q-learning](tabular-learning.md) | Python evaluation and browser Q-learning; default Tic-Tac-Toe |
 | A network using OSLA examples and actor-critic learning | [Neural training](neural-training.md) | Python policy/Neural OSLA evaluation and browser Neural OSLA |
-| A network using MCTS self-play | [MCTS self-play](mcts-selfplay.md) | Browser Neural MCTS; native neural matches/tournaments for placement games |
+| A network using MCTS self-play | [MCTS self-play](mcts-selfplay.md) | Browser Neural MCTS; native neural matches/tournaments for placement games, The Game and Pandemic |
 
 For arrays, learner-step environments and teacher/policy trajectories, start
 with [episodes and collection](episodes-and-collection.md).
 
 For the current **Neural MCTS** browser controller, choose **MCTS self-play**.
 That workflow also supports multiplayer Can't Stop, Love Letter, Sushi Go! and
-The Game. Compatible
+The Game and Pandemic. Compatible
 exports run through Python MCTS, [opponent evaluation](evaluate-mcts-models.md)
 and browser Neural MCTS.
 These workflows use different value conventions; their models are not freely

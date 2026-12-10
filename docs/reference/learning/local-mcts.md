@@ -9,10 +9,11 @@ execution uses Wasm inside the existing Web Worker. Python/PyTorch trains a
 model before play; no Python process or inference server is required to use it.
 The separate [Python neural-search interface](neural-mcts.md) remains available
 for batched PyTorch evaluation across independent trees and broader model code.
-Browser native/neural MCTS supports all six implemented games. Local neural agents in the
-native match/tournament CLI are registered for Tic-Tac-Toe, Connect 4 and The Game.
-The Game's CLI search samples hidden cards from the acting player's observation;
-other hidden and stochastic games use Python frozen-model lineup evaluation.
+Browser native/neural MCTS supports the implemented learning games. Local
+neural agents in the native match/tournament CLI are registered for
+Tic-Tac-Toe, Connect 4, The Game and Pandemic. The Game and Pandemic CLI
+searches sample hidden cards from the acting player's observation; other
+hidden and stochastic games use Python frozen-model lineup evaluation.
 
 ## Play in the browser
 
@@ -197,7 +198,7 @@ Older exports missing this declaration must be exported again through the
 current training/checkpoint API; do not invent a declaration for unknown models.
 
 Existing local limits remain: 10 MiB model JSON, one million parameters, 1–8 hidden
-layers of at most 512 units, up to 16,384 input features, 4096 policy outputs and at most
+layers of at most 512 units, up to 16,384 input features, 100,000 policy outputs and at most
 256 player-context entries. These are narrower than the Python trainer's maximum
 model size. Unsupported operators, candidate-action feature policies and larger
 models require a separately selected backend. Each native agent can load at most

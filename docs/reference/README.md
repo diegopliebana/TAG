@@ -7,7 +7,7 @@ subject. Each topic has one main home.
 | Subject | Start here | Detailed pages |
 |---|---|---|
 | Framework | [Overview and capabilities](framework/overview.md) | [State and information contracts](framework/contracts.md), [glossary](framework/glossary.md), [Rust from Java/C++](framework/rust-for-java-cpp.md), [implementing games](framework/implementing-games.md) |
-| Games | [Game contracts](games/README.md) | [Tic-Tac-Toe](games/tictactoe.md), [Connect 4](games/connect4.md), [Can't Stop](games/cantstop.md), [Love Letter](games/loveletter.md) |
+| Games | [Game contracts](games/README.md) | [Tic-Tac-Toe](games/tictactoe.md), [Connect 4](games/connect4.md), [Can't Stop](games/cantstop.md), [Love Letter](games/loveletter.md), [Pandemic](games/pandemic.md) |
 | Agents and search | [Agents](agents/README.md) | [Implementation](agents/implementing-agents.md), [MCTS API](agents/mcts-api.md), [MCTS configuration and formulas](agents/mcts-configuration.md) |
 | Experiments | [Matches and tournaments](experiments/README.md) | [Match configuration](experiments/matches.md), [scheduling, rankings and reports](experiments/tournaments.md), [seeds and reproducibility](experiments/reproducibility.md) |
 | Persistence | [Saved states and recordings](persistence/README.md) | [Formats, validation, branches and controller checkpoints](persistence/recordings.md) |

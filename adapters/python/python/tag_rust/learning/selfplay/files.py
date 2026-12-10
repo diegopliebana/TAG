@@ -40,7 +40,7 @@ def save_checkpoint(path,session):
         "sample_rng":session.sample_rng.bit_generator.state,"runtime":session.runtime,
         "positions":[_position_document(position) for position in session.buffer._positions],
         "buffer_bytes":session.buffer.nbytes,"buffer_dropped":session.buffer.dropped,"buffer_digest":session.buffer.digest()}
-    if session.settings.game in ("loveletter", "sushigo", "thegame"):
+    if session.settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
         document["information_access"] = document["model"]["provenance"]["information_access"]
     def write(stream):
         torch.save(document,stream)
@@ -101,7 +101,7 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
             provenance = data["model"].get("provenance")
             if not isinstance(provenance,dict) or provenance.get("seed_derivation_version") != 2:
                 raise ValueError("checkpoint model seed derivation provenance differs")
-            if settings.game in ("loveletter", "sushigo", "thegame") and (
+            if settings.game in ("loveletter", "sushigo", "thegame", "pandemic") and (
                 provenance.get("settings") != settings.document()
                 or provenance.get("master_seed") != settings.seed
                 or provenance.get("completed_cycles") != completed
@@ -135,6 +135,10 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                     code not in (1,3) for code in game["outcomes"]
                 )):
                     raise ValueError("Love Letter completed games require winners and win/loss outcomes")
+                if settings.game == "pandemic" and (
+                    len(set(game["outcomes"])) != 1 or game["outcomes"][0] not in (1, 3)
+                ):
+                    raise ValueError("Pandemic completed games require one shared win/loss outcome")
                 if seed_version(settings) == 2 and (
                     type(game.get("game_seed")) is not int or game["game_seed"] !=
                     workflow_seed(settings,"selfplay",logical,purpose="game-chance")
@@ -186,7 +190,7 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                 raise ValueError("checkpoint buffer differs from its completed cycle")
         elif positions or data["buffer_dropped"] or data["buffer_bytes"]:
             raise ValueError("initial checkpoint must have an empty buffer")
-        if settings.game in ("loveletter", "sushigo", "thegame"):
+        if settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
             _validate_replay(settings,data["history"],positions)
         # Numeric input arrays are now independently owned and checked. Restore
         # Adam only after its settings agree with this completed-cycle schedule.

@@ -79,6 +79,18 @@ The first-reveal comparison fixture in
 calls public TAG from a disposable build copy and writes no files in the
 read-only reference.
 
+## Pandemic
+
+`src/games/pandemic/` implements the publisher's base-game rules. The factual
+city graph, city colors and population data in `data.rs` were generated from
+public TAG `data/pandemic/boards.json` and `decks.json` at revision
+`d65ad79f04992e238663c37c812dc2c5f6ce7ff2`. The checked-in generator
+records two map corrections. Public TAG's `games/pandemic/` rules and actions
+were inspected as a behavioral comparison source; no Java code or publisher
+artwork was copied. The [game contract](reference/games/pandemic.md) records
+intentional rule differences. The public checkout's MIT notice below applies
+to adapted data.
+
 ## Agents and search
 
 Random action selection follows public `players/simple/RandomPlayer.java`.

@@ -1,5 +1,6 @@
 import { BrowserClient, MAX_FILE_BYTES } from "./client.js";
 import { actionResult, shouldShowActionResult, ActionResultStep } from "./loveletter-results.js";
+import { infectionResults } from "./pandemic-results.js";
 import { renderBoard } from "./board.js";
 import { playerColors, playerShapes } from "./cantstop-board.js";
 import { loadAssets } from "./presentation/assets.js";
@@ -98,7 +99,9 @@ function parameters() {
   ui["setup-parameters"].replaceChildren();
   for (const field of setupFields(ui.game.value)) {
     const label = document.createElement("label"); label.textContent = field.label;
-    const input = document.createElement("input"); input.type = field.type ?? "number"; input.min = "1"; input.step = "1";
+    const input = document.createElement(field.options ? "select" : "input");
+    if (field.options) for (const value of field.options) { const option=document.createElement("option");option.value=value;option.textContent=value;input.append(option); }
+    else { input.type = field.type ?? "number"; input.min = "1"; input.step = "1"; }
     input.name = field.name; input.value = field.value; if (field.name === "first_player") input.min = "0";
     label.append(input); ui["setup-parameters"].append(label);
     if (field.name === "players") {
@@ -131,7 +134,7 @@ function render() {
   for (const control of ui["fork-form"].querySelectorAll("button, input, select")) control.disabled = locked;
   ui["observer-view"].disabled = ui["reveal-hidden"].disabled = locked || navigationPending;
   ui["observer-controls"].hidden = ui["action-results-controls"].hidden = display?.game !== "loveletter";
-  ui["reveal-controls"].hidden = !["loveletter","sushigo","thegame"].includes(display?.game);
+  ui["reveal-controls"].hidden = !["loveletter","sushigo","thegame","pandemic"].includes(display?.game);
   if (display?.game === "loveletter") {
     const select=ui["observer-view"];
     if (select.options.length !== display.controllers.length+2) {
@@ -144,19 +147,21 @@ function render() {
     }
   }
   for (const [id,label] of [["save-session","Save whole session"],["save-branch","Save current branch"],["save-state","Save current state"]]) {
-    document.getElementById(id).textContent=label+(["loveletter","sushigo","thegame"].includes(display?.game)?" (privileged)":"");
+    document.getElementById(id).textContent=label+(["loveletter","sushigo","thegame","pandemic"].includes(display?.game)?" (privileged)":"");
   }
   if (!display) return;
   panel.render(display, recordedMoves, locked);
-  const name = display.game === "thegame" ? "The Game" : display.game === "sushigo" ? "Sushi Go!" : display.game === "loveletter" ? "Love Letter" : display.game === "cantstop" ? "Can't Stop" : display.game === "tictactoe" ? "Tic-Tac-Toe" : "Connect 4";
+  const name = display.game === "pandemic" ? "Pandemic" : display.game === "thegame" ? "The Game" : display.game === "sushigo" ? "Sushi Go!" : display.game === "loveletter" ? "Love Letter" : display.game === "cantstop" ? "Can't Stop" : display.game === "tictactoe" ? "Tic-Tac-Toe" : "Connect 4";
   ui["game-name"].textContent = name.toUpperCase();
-  ui["match-title"].textContent = display.game === "thegame" ? `${display.controllers.length} players · one team` : display.controllers.map(seat => controllerName(seat.kind)).join(" versus ");
-  ui.result.textContent = display.board.outcome.kind === "team_loss" ? "The team loses" : display.board.outcome.kind === "shared_win" ? display.game === "thegame" ? "The team wins" : `Players ${display.board.outcome.player.join(", ")} share the win` : display.board.outcome.kind === "won" ? `Player ${display.board.outcome.player} wins` : terminal ? "Draw" : `Player ${display.next_player} to move`;
+  ui["match-title"].textContent = ["thegame","pandemic"].includes(display.game) ? `${display.controllers.length} players · one team` : display.controllers.map(seat => controllerName(seat.kind)).join(" versus ");
+  ui.result.textContent = display.board.outcome.kind === "team_loss" ? "The team loses" : display.board.outcome.kind === "shared_win" ? ["thegame","pandemic"].includes(display.game) ? "The team wins" : `Players ${display.board.outcome.player.join(", ")} share the win` : display.board.outcome.kind === "won" ? `Player ${display.board.outcome.player} wins` : terminal ? "Draw" : `Player ${display.next_player} to move`;
+  if (display.game === "pandemic" && display.board.pandemic.outcome?.Lost) ui.result.textContent += `: ${display.board.pandemic.outcome.Lost}`;
   if (display.game === "thegame" && display.outcome_score?.scope === "team") ui.result.textContent += ` · ${display.outcome_score.values[0]}/${display.outcome_score.maximum} cards placed`;
   ui.details.textContent = `${name} | ${display.board.counters[0]} moves | ${display.board.width} × ${display.board.height}${settings?.winning_length ? ` | Winning length ${settings.winning_length}` : ""}`;
   if (display.game === "loveletter") ui.details.textContent = `${name} | ${display.board.counters[0]} moves | ${display.controllers.length} players | Round ${display.board.loveletter.round}`;
   if (display.game === "sushigo") ui.details.textContent = `${name} | Round ${display.board.sushigo.round} of 3 | ${display.controllers.length} players | ${display.cursor} complete choices`;
   if (display.game === "thegame") ui.details.textContent = `${name} | ${display.board.thegame.draw_count} deck cards | ${98-display.board.counters[0]} cards left | ${display.controllers.length} players`;
+  if (display.game === "pandemic") ui.details.textContent = `${name} | ${display.board.pandemic.outbreaks}/8 outbreaks | ${display.board.counters[2]}/4 cures | ${display.controllers.length} players`;
   const human = !terminal && display.controllers[display.next_player].kind === "human";
   ui.status.textContent = errorMessage || (navigationPending ? "Loading the selected recorded position..." : recording.playing ? `Playing recording: move ${display.cursor} of ${display.tip}.` : historical ? `Reviewing move ${display.cursor} of ${display.tip}. Fork to continue from here.` : lifecyclePending ? "Waiting for the current engine command to finish..." : commandBusy ? "Applying your request..." : terminal ? "Game finished. Reset to play again, or choose New game." : animating ? "Showing the accepted move..." : playback.busy ? ({ thinking: "AI is thinking...", waiting: "Waiting for the AI delay...", committing: "Applying the AI move...", cancelling: "Discarding the pending AI move...", animating: "Showing the accepted move..." })[playback.phase] : human ? `Waiting for Player ${display.next_player}. ${display.game === "tictactoe" ? "Choose an outlined empty cell." : display.game === "loveletter" ? "Choose a card, target and any Guard guess." : "Choose an available column."}${hasAi ? playback.playing ? " AI play is enabled." : " AI play is paused." : ""}` : playback.playing ? "Preparing the next AI turn..." : `AI play is paused. Use Play or AI step for Player ${display.next_player}.`);
   if (fileStatus && !errorMessage) ui.status.textContent = fileStatus;
@@ -166,13 +171,14 @@ function render() {
   }
   if (display.game === "sushigo" && !historical && !terminal && !commandBusy) ui.status.textContent = errorMessage || (display.controllers[display.next_player].kind !== "human" ? `Player ${display.next_player}'s AI is choosing. ${playback.playing ? "Play is enabled." : "Use AI step or Play live."}` : `Player ${display.observer}: choose a card. Choices reveal together after everyone submits.`);
   if (display.game === "thegame" && !historical && !terminal && !commandBusy) ui.status.textContent = errorMessage || (human ? `Player ${display.next_player}: choose an available message or card action.` : `Player ${display.next_player}'s AI is choosing. ${playback.playing ? "Play is enabled." : "Use AI step or Play live."}`);
+  if (display.game === "pandemic" && !historical && !terminal && !commandBusy) ui.status.textContent = errorMessage || (human ? `Player ${display.next_player}: choose a legal action or response.` : `Player ${display.next_player}'s AI is choosing. ${playback.playing ? "Play is enabled." : "Use AI step or Play live."}`);
   renderBoard(ui.board, display, action => move(action), { busy: locked || navigationPending || historical || recording.busy || playback.busy || animating, sprites: assets.sprites, emphasis: display.board.winning_cells });
   if (ui.players.dataset.game !== `${display.game}-${display.controllers.length}`) {
     ui.players.replaceChildren(); ui.players.dataset.game = `${display.game}-${display.controllers.length}`;
     for (let seat = 0; seat < display.controllers.length; seat++) {
       const card = document.createElement("div"); card.className = "player";
-      const image = document.createElement(["cantstop","loveletter","sushigo","thegame"].includes(display.game) ? "span" : "img"); image.alt = "";
-      if (["cantstop","loveletter","sushigo","thegame"].includes(display.game)) { image.className = "cantstop-player"; image.style.color = playerColors[seat] ?? "#e8949b"; image.textContent = ["●", "◆", "■", "▲", "★"][seat]; image.setAttribute("aria-hidden", "true"); }
+      const image = document.createElement(["cantstop","loveletter","sushigo","thegame","pandemic"].includes(display.game) ? "span" : "img"); image.alt = "";
+      if (["cantstop","loveletter","sushigo","thegame","pandemic"].includes(display.game)) { image.className = "cantstop-player"; image.style.color = playerColors[seat] ?? "#e8949b"; image.textContent = ["●", "◆", "■", "▲", "★"][seat]; image.setAttribute("aria-hidden", "true"); }
       image.src = display.game === "tictactoe" ? (seat === 0 ? assets.sprites.x : assets.sprites.o) : (seat === 0 ? assets.sprites.red : assets.sprites.yellow);
       const label = document.createElement("span"); const seed = document.createElement("span"); seed.className = "agent-seed";
       card.append(image, label, seed); ui.players.append(card);
@@ -186,18 +192,20 @@ function render() {
     if (display.game === "cantstop") card.children[1].textContent = `Player ${seat} / ${playerShapes[seat]} / ${controllerName(controller.kind)} / ${display.scores[seat]} columns`;
     if (display.game === "sushigo") card.children[1].textContent = `Player ${seat} / ${controllerName(controller.kind)} / ${display.scores[seat]} points`;
     if (display.game === "thegame") card.children[1].textContent = `Player ${seat} / ${controllerName(controller.kind)} / ${display.board.thegame.hand_counts[seat]} cards`;
+    if (display.game === "pandemic") card.children[1].textContent = `Player ${seat} / ${display.board.pandemic.roles[seat]} / ${controllerName(controller.kind)} / ${display.board.pandemic.hand_counts[seat]} cards`;
   });
 }
 async function present(after, unlocked = Promise.resolve(), recorded = false) {
   const before = shown(); cancelPresentation(false); const version = presentationVersion;
   const summary = actionResult(before,after);
-  const result = shouldShowActionResult(before,after,ui["always-action-results"].checked) ? summary : null;
+  const results = after.game === "pandemic" ? infectionResults(before,after) :
+    shouldShowActionResult(before,after,ui["always-action-results"].checked) && summary ? [summary] : [];
   if (recorded) acceptDisplay(after); else { acceptLive(after); sessionHasMoves = true; }
-  effectView = result ? before : null;
+  effectView = results.length && after.game === "loveletter" ? before : null;
   animating = true; render();
   try {
     await unlocked; if (version !== presentationVersion) return;
-    if (!result) await animateMove(ui.board, before, after, ui.reduced.checked);
+    if (!results.length) await animateMove(ui.board, before, after, ui.reduced.checked);
     if (version !== presentationVersion) return;
     const outcome = after.board.outcome.kind;
     if (outcome !== "ongoing") animateResult(ui.result, ui.reduced.checked);
@@ -205,8 +213,10 @@ async function present(after, unlocked = Promise.resolve(), recorded = false) {
       await audio.play((["won","shared_win"].includes(outcome) || summary?.sections.some(s=>/^Round .* won by /.test(s.title))) ? "sound-win" : outcome === "draw" ? "sound-draw" : after.game === "tictactoe" ? "sound-mark" : "sound-land");
       if (version === presentationVersion) ui["audio-status"].textContent = "";
     } catch { if (version === presentationVersion) ui["audio-status"].textContent = "Sound could not start. Use Test sound to retry, or check browser audio settings."; }
-    if (result && version === presentationVersion) {
-      if (!await actionResults.show(result) || version !== presentationVersion) return;
+    if (results.length && version === presentationVersion) {
+      for (const result of results) {
+        if (!await actionResults.show(result) || version !== presentationVersion) return;
+      }
       if (!recorded) {
         const fresh = await client.request({type:"view",observer:null});
         if (version !== presentationVersion) return;
@@ -223,7 +233,7 @@ function resetPresentation() {
   ui["reveal-hidden"].checked=false;ui["observer-view"].value="auto";
 }
 async function changePresentation() {
-  if (!view || !["loveletter","sushigo","thegame"].includes(view.game) || fileBusy || lifecyclePending) return;
+  if (!view || !["loveletter","sushigo","thegame","pandemic"].includes(view.game) || fileBusy || lifecyclePending) return;
   if (effectView || actionResults.resolve) cancelPresentation(false);
   const intent=++presentationIntent;
   const value=ui["observer-view"].value;
@@ -241,6 +251,13 @@ async function changePresentation() {
     delete current.board.thegame.opponent_hands;
     current.board.thegame.hand=[];current.actions=[];
   }
+  for (const current of [view,displayView]) if (current?.board?.pandemic) {
+    delete current.board.pandemic.privileged_hands;
+    delete current.board.pandemic.privileged_player_deck;
+    delete current.board.pandemic.privileged_infection_deck;
+    current.board.pandemic.visible_hands=current.board.pandemic.roles.map(()=>null);current.actions=[];
+    if(current.board.pandemic.phase?.Forecast) current.board.pandemic.phase.Forecast.remaining=[];
+  }
   render();
   try {
     const reply=await client.request({type:"presentation",observer:["auto","public"].includes(value)?null:Number(value),
@@ -257,6 +274,7 @@ function move(action) {
   if (fileBusy || commandBusy || lifecyclePending || setupPending || forkPending || navigationPending || recording.busy || reviewing() || playback.busy || animating || !view) return;
   if (view.game === "sushigo") { view.board.sushigo.hand=[];view.actions=[];render(); }
   if (view.game === "thegame" && action !== "EndTurn") { view.board.thegame.hand=[];view.actions=[];render(); }
+  if (view.game === "pandemic") { delete view.board.pandemic.privileged_hands; delete view.board.pandemic.privileged_player_deck; delete view.board.pandemic.privileged_infection_deck; view.board.pandemic.visible_hands=view.board.pandemic.roles.map(()=>null);if(view.board.pandemic.phase?.Forecast)view.board.pandemic.phase.Forecast.remaining=[];view.actions=[];render(); }
   return execute({ type: "human_move", actor: view.game === "sushigo" ? view.observer : view.next_player, action, ...(view.game === "loveletter" ? {observer:view.observer} : {}) }, { moved: true });
 }
 async function execute(command, { moved = false, newSettings = null } = {}) {
@@ -360,7 +378,7 @@ async function confirmDiscard() {
 ui["setup-form"].addEventListener("submit", async event => {
   event.preventDefault(); if (commandBusy || setupPending || lifecyclePending) return;
   const game = ui.game.value; let selected, controllers;
-  try { selected = readParameters(game, [...ui["setup-parameters"].querySelectorAll("input")]); controllers = readControllers(document, selected); }
+  try { selected = readParameters(game, [...ui["setup-parameters"].querySelectorAll("input, select")]); controllers = readControllers(document, selected); }
   catch (error) { ui["setup-error"].textContent = error.message; return; }
   audioReady = audio.unlock();
   let created = false;

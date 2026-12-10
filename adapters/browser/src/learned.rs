@@ -66,6 +66,14 @@ pub(crate) fn insert(models: &mut Registry, text: &str) -> Result<String, ModelE
                 limits,
             )
         }
+        Some("pandemic") => {
+            let (parameters, players) = crate::pandemic::model_parameters(&model)?;
+            tag_rust::games::pandemic::PandemicForwardModel.learning_spec_for_players(
+                &parameters,
+                players,
+                limits,
+            )
+        }
         _ => {
             return Err(error("unsupported browser learned-model game"));
         }

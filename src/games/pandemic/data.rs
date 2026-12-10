@@ -1,0 +1,298 @@
+//! City links and card metadata adapted from public TAG `data/pandemic`.
+//! Source revision: d65ad79f04992e238663c37c812dc2c5f6ce7ff2.
+use super::{CityDef, Disease};
+use crate::core::graph::Graph;
+
+pub const CITIES: [CityDef; 48] = [
+    CityDef {
+        name: "Atlanta",
+        disease: Disease::Blue,
+        population: 4715000,
+    },
+    CityDef {
+        name: "Washington",
+        disease: Disease::Blue,
+        population: 4679000,
+    },
+    CityDef {
+        name: "San Francisco",
+        disease: Disease::Blue,
+        population: 5864000,
+    },
+    CityDef {
+        name: "Chicago",
+        disease: Disease::Blue,
+        population: 9121000,
+    },
+    CityDef {
+        name: "Montreal",
+        disease: Disease::Blue,
+        population: 3429000,
+    },
+    CityDef {
+        name: "New York",
+        disease: Disease::Blue,
+        population: 20464000,
+    },
+    CityDef {
+        name: "London",
+        disease: Disease::Blue,
+        population: 8586000,
+    },
+    CityDef {
+        name: "Madrid",
+        disease: Disease::Blue,
+        population: 5427000,
+    },
+    CityDef {
+        name: "Paris",
+        disease: Disease::Blue,
+        population: 10755000,
+    },
+    CityDef {
+        name: "Essen",
+        disease: Disease::Blue,
+        population: 575000,
+    },
+    CityDef {
+        name: "Milan",
+        disease: Disease::Blue,
+        population: 5232000,
+    },
+    CityDef {
+        name: "St Petersburg",
+        disease: Disease::Blue,
+        population: 4879000,
+    },
+    CityDef {
+        name: "Algiers",
+        disease: Disease::Black,
+        population: 2946000,
+    },
+    CityDef {
+        name: "Cairo",
+        disease: Disease::Black,
+        population: 14718000,
+    },
+    CityDef {
+        name: "Istanbul",
+        disease: Disease::Black,
+        population: 13576000,
+    },
+    CityDef {
+        name: "Moscow",
+        disease: Disease::Black,
+        population: 15512000,
+    },
+    CityDef {
+        name: "Tehran",
+        disease: Disease::Black,
+        population: 7419000,
+    },
+    CityDef {
+        name: "Baghdad",
+        disease: Disease::Black,
+        population: 6204000,
+    },
+    CityDef {
+        name: "Riyadh",
+        disease: Disease::Black,
+        population: 5037000,
+    },
+    CityDef {
+        name: "Karachi",
+        disease: Disease::Black,
+        population: 20711000,
+    },
+    CityDef {
+        name: "Delhi",
+        disease: Disease::Black,
+        population: 22242000,
+    },
+    CityDef {
+        name: "Mumbai",
+        disease: Disease::Black,
+        population: 16910000,
+    },
+    CityDef {
+        name: "Kolkata",
+        disease: Disease::Black,
+        population: 14374000,
+    },
+    CityDef {
+        name: "Chennai",
+        disease: Disease::Black,
+        population: 8865000,
+    },
+    CityDef {
+        name: "Beijing",
+        disease: Disease::Red,
+        population: 17311000,
+    },
+    CityDef {
+        name: "Seoul",
+        disease: Disease::Red,
+        population: 22537000,
+    },
+    CityDef {
+        name: "Shanghai",
+        disease: Disease::Red,
+        population: 13482000,
+    },
+    CityDef {
+        name: "Tokyo",
+        disease: Disease::Red,
+        population: 13189000,
+    },
+    CityDef {
+        name: "Osaka",
+        disease: Disease::Red,
+        population: 2871000,
+    },
+    CityDef {
+        name: "Taipei",
+        disease: Disease::Red,
+        population: 8338000,
+    },
+    CityDef {
+        name: "Hong Kong",
+        disease: Disease::Red,
+        population: 7106000,
+    },
+    CityDef {
+        name: "Bangkok",
+        disease: Disease::Red,
+        population: 7151000,
+    },
+    CityDef {
+        name: "Ho Chi Minh City",
+        disease: Disease::Red,
+        population: 8314000,
+    },
+    CityDef {
+        name: "Manila",
+        disease: Disease::Red,
+        population: 20767000,
+    },
+    CityDef {
+        name: "Sydney",
+        disease: Disease::Red,
+        population: 3785000,
+    },
+    CityDef {
+        name: "Jakarta",
+        disease: Disease::Red,
+        population: 26063000,
+    },
+    CityDef {
+        name: "Khartoum",
+        disease: Disease::Yellow,
+        population: 4887000,
+    },
+    CityDef {
+        name: "Lagos",
+        disease: Disease::Yellow,
+        population: 11547000,
+    },
+    CityDef {
+        name: "Johannesburg",
+        disease: Disease::Yellow,
+        population: 3888000,
+    },
+    CityDef {
+        name: "Kinshasa",
+        disease: Disease::Yellow,
+        population: 9046000,
+    },
+    CityDef {
+        name: "Sao Paolo",
+        disease: Disease::Yellow,
+        population: 20186000,
+    },
+    CityDef {
+        name: "Bogota",
+        disease: Disease::Yellow,
+        population: 8702000,
+    },
+    CityDef {
+        name: "Miami",
+        disease: Disease::Yellow,
+        population: 558200,
+    },
+    CityDef {
+        name: "Mexico City",
+        disease: Disease::Yellow,
+        population: 19463000,
+    },
+    CityDef {
+        name: "Los Angeles",
+        disease: Disease::Yellow,
+        population: 14900000,
+    },
+    CityDef {
+        name: "Lima",
+        disease: Disease::Yellow,
+        population: 9121000,
+    },
+    CityDef {
+        name: "Santiago",
+        disease: Disease::Yellow,
+        population: 6015000,
+    },
+    CityDef {
+        name: "Buenos Aires",
+        disease: Disease::Yellow,
+        population: 13639000,
+    },
+];
+
+pub const CITY_GRAPH: Graph<'static, u8> = Graph::new(&[
+    &[42, 1, 3],
+    &[0, 42, 5, 4],
+    &[44, 3, 27, 33],
+    &[2, 44, 0, 43, 4],
+    &[5, 1, 3],
+    &[4, 1, 6, 7],
+    &[5, 7, 8, 9],
+    &[5, 6, 8, 12, 40],
+    &[6, 7, 10, 9, 12],
+    &[6, 10, 8, 11],
+    &[8, 9, 14],
+    &[9, 15, 14],
+    &[7, 8, 14, 13],
+    &[12, 17, 14, 18, 36],
+    &[12, 17, 13, 15, 10, 11],
+    &[11, 16, 14],
+    &[15, 17, 19, 20],
+    &[19, 13, 14, 18, 16],
+    &[13, 19, 17],
+    &[16, 17, 20, 18, 21],
+    &[16, 19, 22, 21, 23],
+    &[19, 20, 23],
+    &[20, 23, 31, 30],
+    &[21, 20, 22, 31, 35],
+    &[26, 25],
+    &[24, 26, 27],
+    &[30, 29, 27, 25, 24],
+    &[28, 25, 2, 26],
+    &[29, 27],
+    &[30, 33, 28, 26],
+    &[31, 22, 26, 29, 33, 32],
+    &[32, 35, 23, 22, 30],
+    &[35, 31, 30, 33],
+    &[34, 32, 30, 29, 2],
+    &[35, 33, 44],
+    &[23, 34, 32, 31],
+    &[37, 38, 13, 39],
+    &[39, 36, 40],
+    &[39, 36],
+    &[37, 38, 36],
+    &[47, 41, 37, 7],
+    &[47, 45, 40, 42, 43],
+    &[0, 1, 43, 41],
+    &[44, 45, 3, 42, 41],
+    &[2, 3, 43, 34],
+    &[46, 41, 43],
+    &[45],
+    &[40, 41],
+]);

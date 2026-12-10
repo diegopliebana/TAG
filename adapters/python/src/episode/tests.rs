@@ -116,6 +116,17 @@ fn stochastic_multiplayer_episodes_advance_to_learner_and_replay_seeds() {
                 "messages",
             ],
         ),
+        (
+            "pandemic",
+            vec![
+                "cities",
+                "players",
+                "hands",
+                "infection_cards",
+                "infection_order",
+                "context",
+            ],
+        ),
     ] {
         let mut configuration = config(name, 2, "random");
         configuration.players = 3;

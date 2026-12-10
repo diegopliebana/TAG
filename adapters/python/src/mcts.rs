@@ -475,6 +475,15 @@ impl crate::engine::Engine {
             }};
         }
         match self {
+            Self::Pandemic(game) => {
+                if options.observers != ValueObservers::DecidingPlayer
+                    || options.settings.value_completion
+                        != tag_rust::search::mcts::ValueCompletion::RequireFullVector
+                {
+                    return Err("Pandemic MCTS requires deciding_player observations and require_full_vector completion".into());
+                }
+                start!(game, tag_rust::games::pandemic::PandemicForwardModel)
+            }
             Self::TheGame(game) => {
                 if options.observers != ValueObservers::DecidingPlayer
                     || options.settings.value_completion

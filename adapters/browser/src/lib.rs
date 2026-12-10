@@ -7,6 +7,7 @@ mod joint_runtime;
 mod learned;
 mod loveletter;
 mod mcts;
+mod pandemic;
 mod protocol;
 mod runtime;
 mod seeds;

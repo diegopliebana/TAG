@@ -213,6 +213,7 @@ impl BrowserGame for ttt::TicTacToeForwardModel {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            pandemic: None,
             width: o.grid_size(),
             height: o.grid_size(),
             cells: o
@@ -265,6 +266,7 @@ impl BrowserGame for c4::Connect4ForwardModel {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            pandemic: None,
             width: o.width(),
             height: o.height(),
             cells: o

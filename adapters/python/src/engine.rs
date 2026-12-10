@@ -6,7 +6,7 @@ use tag_rust::agents::{
 };
 use tag_rust::core::{PlayerId, checkpoint::Checkpoint, joint};
 use tag_rust::games::{
-    cantstop as cs, connect4 as c4, loveletter as ll, sushigo as sg, thegame as tg,
+    cantstop as cs, connect4 as c4, loveletter as ll, pandemic as pd, sushigo as sg, thegame as tg,
     tictactoe as ttt,
 };
 use tag_rust::learning::{
@@ -243,6 +243,7 @@ pub enum Engine {
     LoveLetter(Box<Game<ll::LoveLetterForwardModel>>),
     SushiGo(Box<Game<sg::SushiGoForwardModel>>),
     TheGame(Box<Game<tg::TheGameForwardModel>>),
+    Pandemic(Box<Game<pd::PandemicForwardModel>>),
 }
 
 // A game is registered once for construction and name discovery. Its typed
@@ -253,6 +254,10 @@ struct GameRegistration {
     create: GameFactory,
 }
 const GAME_REGISTRY: &[GameRegistration] = &[
+    GameRegistration {
+        name: "pandemic",
+        create: create_pandemic,
+    },
     GameRegistration {
         name: "thegame",
         create: create_thegame,
@@ -432,6 +437,20 @@ fn create_thegame(
         limits,
     )?)))
 }
+fn create_pandemic(
+    mut parameters: serde_json::Value,
+    players: usize,
+    limits: LearningLimits,
+) -> Result<Engine, Error> {
+    resolve_game_seed(&mut parameters)?;
+    let parameters: pd::Parameters = serde_json::from_value(parameters).map_err(invalid)?;
+    Ok(Engine::Pandemic(Box::new(Game::new(
+        pd::PandemicForwardModel,
+        parameters,
+        players,
+        limits,
+    )?)))
+}
 pub(crate) fn unsupported_game(game: &str, operation: &str) -> Error {
     invalid(format!(
         "{game} does not support {operation} in this Python adapter"
@@ -481,6 +500,7 @@ impl Engine {
             Self::LoveLetter(game) => Some(game.parameters.seed),
             Self::SushiGo(game) => Some(game.parameters.seed),
             Self::TheGame(game) => Some(game.parameters.seed),
+            Self::Pandemic(game) => Some(game.parameters.seed),
             _ => None,
         }
     }
@@ -492,6 +512,7 @@ impl Engine {
             Self::LoveLetter(g) => &g.description,
             Self::SushiGo(g) => &g.description,
             Self::TheGame(g) => &g.description,
+            Self::Pandemic(g) => &g.description,
         };
         description.payloads.iter().map(|p| p.name()).collect()
     }
@@ -505,6 +526,7 @@ impl Engine {
             Self::LoveLetter(game) => Ok(game.description.clone()),
             Self::SushiGo(game) => Ok(game.description.clone()),
             Self::TheGame(game) => Ok(game.description.clone()),
+            Self::Pandemic(game) => Ok(game.description.clone()),
         }
     }
 
@@ -517,6 +539,7 @@ impl Engine {
             Self::LoveLetter(game) => game.next_player(),
             Self::SushiGo(game) => game.next_player(),
             Self::TheGame(game) => game.next_player(),
+            Self::Pandemic(game) => game.next_player(),
         }
         .map(PlayerId::index)
     }
@@ -530,6 +553,7 @@ impl Engine {
             Self::LoveLetter(game) => game.observe(observer, names),
             Self::SushiGo(game) => game.observe(observer, names),
             Self::TheGame(game) => game.observe(observer, names),
+            Self::Pandemic(game) => game.observe(observer, names),
         }
     }
 
@@ -542,6 +566,7 @@ impl Engine {
             Self::LoveLetter(game) => game.apply(id, actor),
             Self::SushiGo(game) => game.apply(id, actor),
             Self::TheGame(game) => game.apply(id, actor),
+            Self::Pandemic(game) => game.apply(id, actor),
         }
     }
 
@@ -554,6 +579,7 @@ impl Engine {
             Self::LoveLetter(game) => game.reset(),
             Self::SushiGo(game) => game.reset(),
             Self::TheGame(game) => game.reset(),
+            Self::Pandemic(game) => game.reset(),
         }
     }
 
@@ -566,6 +592,7 @@ impl Engine {
             Self::LoveLetter(game) => Ok(Self::LoveLetter(Box::new(game.snapshot()?))),
             Self::SushiGo(game) => Ok(Self::SushiGo(Box::new(game.snapshot()?))),
             Self::TheGame(game) => Ok(Self::TheGame(Box::new(game.snapshot()?))),
+            Self::Pandemic(game) => Ok(Self::Pandemic(Box::new(game.snapshot()?))),
         }
     }
 
@@ -584,11 +611,17 @@ impl Engine {
     ) -> Result<(), Error> {
         if matches!(
             self,
-            Self::CantStop(_) | Self::LoveLetter(_) | Self::SushiGo(_) | Self::TheGame(_)
+            Self::CantStop(_)
+                | Self::LoveLetter(_)
+                | Self::SushiGo(_)
+                | Self::TheGame(_)
+                | Self::Pandemic(_)
         ) && snapshot.is_some()
         {
             return Err(unsupported_game(
-                if matches!(self, Self::TheGame(_)) {
+                if matches!(self, Self::Pandemic(_)) {
+                    "Pandemic"
+                } else if matches!(self, Self::TheGame(_)) {
                     "The Game"
                 } else if matches!(self, Self::LoveLetter(_)) {
                     "Love Letter"
@@ -648,6 +681,9 @@ impl Engine {
             Self::TheGame(game) => {
                 game.session.set_controller(PlayerId::new(player), None)?;
             }
+            Self::Pandemic(game) => {
+                game.session.set_controller(PlayerId::new(player), None)?;
+            }
         }
         Ok(())
     }
@@ -659,6 +695,7 @@ impl Engine {
             Self::LoveLetter(game) => game.native_evaluators.get(player),
             Self::SushiGo(game) => game.native_evaluators.get(player),
             Self::TheGame(game) => game.native_evaluators.get(player),
+            Self::Pandemic(game) => game.native_evaluators.get(player),
         }
         .ok_or_else(|| Error::Invalid("unknown controller seat".into()))?;
         Ok(if backend.is_some() {
@@ -675,6 +712,7 @@ impl Engine {
             Self::LoveLetter(game) => game.session.checkpoint(PlayerId::new(player))?,
             Self::SushiGo(game) => game.session.checkpoint(PlayerId::new(player))?,
             Self::TheGame(game) => game.session.checkpoint(PlayerId::new(player))?,
+            Self::Pandemic(game) => game.session.checkpoint(PlayerId::new(player))?,
         })
     }
     pub fn prepare(&mut self) -> Result<EvaluationRequest, Error> {
@@ -694,6 +732,7 @@ impl Engine {
             }
             Self::SushiGo(_) => return Err(unsupported_game("Sushi Go!", "external evaluation")),
             Self::TheGame(_) => return Err(unsupported_game("The Game", "external evaluation")),
+            Self::Pandemic(_) => return Err(unsupported_game("Pandemic", "external evaluation")),
         })
     }
     pub fn finish(
@@ -712,6 +751,7 @@ impl Engine {
             }
             Self::SushiGo(_) => return Err(unsupported_game("Sushi Go!", "external evaluation")),
             Self::TheGame(_) => return Err(unsupported_game("The Game", "external evaluation")),
+            Self::Pandemic(_) => return Err(unsupported_game("Pandemic", "external evaluation")),
         })
     }
     pub fn commit(&mut self, key: &EvaluationKey) -> Result<(), Error> {
@@ -722,6 +762,7 @@ impl Engine {
             Self::LoveLetter(game) => game.session.commit(key)?,
             Self::SushiGo(game) => game.session.commit(key)?,
             Self::TheGame(game) => game.session.commit(key)?,
+            Self::Pandemic(game) => game.session.commit(key)?,
         }
         Ok(())
     }
@@ -733,6 +774,7 @@ impl Engine {
             Self::LoveLetter(game) => game.session.cancel(key)?,
             Self::SushiGo(game) => game.session.cancel(key)?,
             Self::TheGame(game) => game.session.cancel(key)?,
+            Self::Pandemic(game) => game.session.cancel(key)?,
         }
         Ok(())
     }

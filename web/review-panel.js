@@ -4,15 +4,16 @@ import { loveLetterActionLabel } from "./loveletter-board.js";
 import { cantStopActionLabel } from "./cantstop-board.js";
 import { sushiActionLabel } from "./sushigo-board.js";
 import { theGameActionLabel } from "./thegame-board.js";
+import { pandemicActionLabel } from "./pandemic-board.js";
 export function branchLabel(branch) {
   if (branch.parent === null) return `Original · ${branch.move_count} moves`;
   const name = branch.origin === "reset" ? `Reset ${branch.id}` : `Branch ${branch.id}`;
   return `${name} · from ${branch.parent === 0 ? "Original" : `branch ${branch.parent}`} at move ${branch.fork_position} · ${branch.move_count} moves`;
 }
-export function moveLabel(move) {
+export function moveLabel(move, game = null, board = null) {
   const action = move.action;
   if (Array.isArray(action)) return `${move.position}. ${action.map(choice=>`Player ${choice.actor}: ${sushiActionLabel(choice.action)}`).join("; ")}`;
-  const choice = action === "EndTurn" || action.Play || action.Speak ? theGameActionLabel(action) : typeof action === "string" || action.Allocate ? cantStopActionLabel(action) : (action.play || action.target || action.guess) ? loveLetterActionLabel(action) : "column" in action ? `column ${action.column + 1}` : `row ${action.y + 1}, column ${action.x + 1}`;
+  const choice = game === "pandemic" ? pandemicActionLabel(action,board?.pandemic ?? {cities:[]}) : action === "EndTurn" || action.Play || action.Speak ? theGameActionLabel(action) : typeof action === "string" || action.Allocate ? cantStopActionLabel(action) : (action.play || action.target || action.guess) ? loveLetterActionLabel(action) : "column" in action ? `column ${action.column + 1}` : `row ${action.y + 1}, column ${action.x + 1}`;
   const source = controllerName(move.controller.kind);
   return `${move.position}. Player ${move.actor}: ${choice} · ${source}`;
 }
@@ -46,7 +47,7 @@ export class ReviewPanel {
       item.append(button); this.list.append(item); this.buttons.push(button);
     }
     this.buttons.forEach((button, index) => {
-      button.textContent = index === 0 ? "Initial position" : moveLabel(moves[index - 1]);
+      button.textContent = index === 0 ? "Initial position" : moveLabel(moves[index - 1], view.game, view.board);
       button.disabled = busy;
       if (index === view.cursor) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
       button.dataset.inherited = info.parent !== null && index <= info.fork_position;

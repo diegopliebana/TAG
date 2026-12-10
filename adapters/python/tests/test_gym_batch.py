@@ -16,7 +16,7 @@ def same_info(test,a,b):
 
 class EpisodeBatchTests(unittest.TestCase):
     def test_three_player_card_episodes_match_individual_batch_members(self):
-        for game in ("cantstop", "loveletter", "sushigo"):
+        for game in ("cantstop", "loveletter", "sushigo", "pandemic"):
             batched=[GameEnv(game,players=3,learner=seat,opponent="random") for seat in (0,1,2)]
             singles=[GameEnv(game,players=3,learner=seat,opponent="random") for seat in (0,1,2)]
             batch=GameEnvBatch(batched)

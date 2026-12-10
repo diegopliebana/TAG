@@ -197,6 +197,7 @@ impl BrowserGame for Game {
             })),
             sushigo: None,
             thegame: None,
+            pandemic: None,
             width: 16,
             height: 1,
             cells: vec![],

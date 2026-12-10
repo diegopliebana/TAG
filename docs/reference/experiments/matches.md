@@ -64,9 +64,9 @@ Launching the executable from another working directory preserves those referenc
 | Field | Accepted values and defaults |
 |---|---|
 | `schema_version` | Required integer `1`. Unknown fields are rejected. |
-| `game.name` | Required `tictactoe`, `connect4`, `cantstop`, `loveletter` or `thegame`. |
+| `game.name` | Required `tictactoe`, `connect4`, `cantstop`, `loveletter`, `thegame` or `pandemic`. |
 | `game.parameters` | Object; omitted fields use the game's defaults. Tic-Tac-Toe accepts `grid_size`; Connect 4 accepts `width`, `height`, `winning_length`. Can't Stop accepts `rules` and an optional `seed` base; see its [reference](../games/cantstop.md). Love Letter accepts `rules.winning_tokens`, `first_player` and an optional `seed` base; see its [reference](../games/loveletter.md). The placement games also accept `limits: {"max_cells": N}`. Unknown parameters and invalid rule configurations fail before play. |
-| `players` | Required ordered list. Each entry has a unique nonempty `name`, an `agent`, and an optional `seed`. The placement games require two players; Can't Stop supports 2-4, and The Game supports 1-5. |
+| `players` | Required ordered list. Each entry has a unique nonempty `name`, an `agent`, and an optional `seed`. The placement games require two players; Can't Stop and Pandemic support 2-4, and The Game supports 1-5. |
 | `game.ranking` | Null/omitted or `game` uses the game's declared final ranking. Can't Stop supplies none by default; `score` explicitly opts into its research ranking. Equal scores tie. |
 | `max_actions` | Positive accepted-player-action limit; null/omitted disables it. Terminal completion takes precedence at the limit. |
 | `games` | Required positive integer, at most 10,000. Exactly this many games run unless an execution or output error stops the experiment. |
@@ -82,6 +82,9 @@ The Game's parameters are `seed`, `first_player` and `communication`, as
 defined in its [game reference](../games/thegame.md). Its matches support
 First Available, Random and native MCTS agents. The example uses observation-derived
 sampled search with structured card-then-pile nodes and rotates seats.
+Pandemic accepts `seed`, `hands` (`Open` or `Closed`) and optional distinct
+`fixed_roles`. It currently supports First Available and Random agents; the
+[native match example](../../../examples/matches/pandemic.json) rotates seats.
 Configuration files, including referenced agent files, are limited to 1 MiB each.
 Known destination conflicts are checked before games start; parent directories
 are created when writing outputs. Use a new report path and recording directory

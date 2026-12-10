@@ -23,6 +23,19 @@ test("configured setup preserves valid values and enforces browser limits", () =
   for (const values of [{ width: 128, height: 33, winning_length: 4 }, { width: 4, height: 3, winning_length: 5 }, { width: 4, height: 3, winning_length: 0 }]) assert.throws(() => readParameters("connect4", inputs(values)));
 });
 
+test("Pandemic setup accepts the selected hand visibility control", () => {
+  const fields = setupFields("pandemic");
+  assert.deepEqual(fields.find(field => field.name === "hands").options, ["Open", "Closed"]);
+  const values = Object.fromEntries(fields.map(field => [field.name, String(field.value)]));
+  values.hands = "Closed";
+  const originalCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, "crypto", {configurable:true, value:{getRandomValues(words){words.fill(0);return words;}}});
+  try {
+  assert.deepEqual(readParameters("pandemic", Object.entries(values).map(([name, value]) => ({name, value}))),
+    {seed: "0", hands: "Closed"});
+  } finally { Object.defineProperty(globalThis, "crypto", {configurable:true, value:originalCrypto}); }
+});
+
 test("seeds preserve the full u64 range and automatic seeds use both OS-random words", () => {
   for (const seed of ["0", "9007199254740993", "18446744073709551615"]) assert.equal(readSeed(seed), seed);
   assert.equal(readSeed(" 0007 "), "7");

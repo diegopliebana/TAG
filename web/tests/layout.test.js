@@ -10,15 +10,18 @@ function layout(game = "loveletter") {
     dataset: {}, listeners: {}, children: [],
     addEventListener(name, callback) { this.listeners[name] = callback; },
     setAttribute(name, value) { this[name] = value; },
+    focus() { this.focused = true; },
     getBoundingClientRect() { return { height: 500, right: 800 }; },
   });
-  const ids = Object.fromEntries(["board", "board-display", "board-zoom", "board-zoom-value", "board-zoom-reset"].map(id => [id, element()]));
+  const ids = Object.fromEntries(["board", "board-display", "board-zoom", "board-zoom-value", "board-zoom-reset", "history-toggle", "history-close", "game-review"].map(id => [id, element()]));
+  ids["game-review"].hidden = true;
   const board = ids.board, display = ids["board-display"], zoom = ids["board-zoom"];
   Object.assign(board, { clientWidth: 800, clientHeight: 400, scrollTop: 0, scrollLeft: 0 });
-  board.querySelector = selector => selector === (game === "sushigo" ? ".sushigo-board" : game === "thegame" ? ".thegame-board" : ".loveletter-table") ? {} : null;
+  board.querySelector = selector => selector === (game === "sushigo" ? ".sushigo-board" : game === "thegame" ? ".thegame-board" : game === "pandemic" ? ".pandemic-board" : ".loveletter-table") ? {} : null;
   display.value = "fit"; zoom.value = "100";
   const document = {
     documentElement: element(),
+    addEventListener() {},
     querySelector: selector => selector.startsWith("#") ? ids[selector.slice(1)] : element(),
     querySelectorAll: () => [],
   };
@@ -103,4 +106,18 @@ test("The Game starts scrollable at 100% and supports the shared zoom control",(
   start("thegame");
   assert.equal(zoom.value,"100");
   assert.equal(board.style.values["--thegame-scale"],"1");
+});
+
+test("Pandemic starts fit and the shared history drawer releases table width",()=>{
+  const {ids,board,display,zoom,start}=layout("pandemic");
+  start("pandemic");
+  assert.equal(display.value,"fit");
+  assert.equal(zoom.disabled,true);
+  assert.equal(board.style.values["--pandemic-scale"],"1");
+  ids["history-toggle"].listeners.click();
+  assert.equal(ids["game-review"].hidden,false);
+  assert.equal(ids["history-toggle"]["aria-expanded"],"true");
+  ids["history-close"].listeners.click();
+  assert.equal(ids["game-review"].hidden,true);
+  assert.equal(ids["history-toggle"].focused,true);
 });
