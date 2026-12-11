@@ -142,6 +142,12 @@ fn builtin_controller<E: Default>(
     setup: SeatSetup,
 ) -> Result<Controller<BuiltinAgent<E>>, BridgeError> {
     Ok(match setup {
+        SeatSetup::HanabiClueAware { .. } => {
+            return Err(crate::protocol::BridgeError::new(
+                "invalid_setup",
+                "clue-aware policy requires Hanabi",
+            ));
+        }
         SeatSetup::SampledOsla { .. }
         | SeatSetup::QLearning { .. }
         | SeatSetup::NeuralOsla { .. }
@@ -213,6 +219,7 @@ impl BrowserGame for ttt::TicTacToeForwardModel {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            hanabi: None,
             pandemic: None,
             width: o.grid_size(),
             height: o.grid_size(),
@@ -266,6 +273,7 @@ impl BrowserGame for c4::Connect4ForwardModel {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            hanabi: None,
             pandemic: None,
             width: o.width(),
             height: o.height(),

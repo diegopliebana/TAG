@@ -341,6 +341,22 @@ pub trait ForwardModel {
         player: PlayerId,    // Copied value.
     ) -> Result<PlayerResult, Self::Error>; // Result tag by value, or owned error.
 
+    /// Terminal value for search, in the same units as this game's search evaluator.
+    /// `None` means the game is still in progress. Games with score-based rewards
+    /// override the default win/draw/loss mapping.
+    fn terminal_value(
+        &self,
+        state: &Self::State,
+        player: PlayerId,
+    ) -> Result<Option<f64>, Self::Error> {
+        Ok(match self.player_result(state, player)? {
+            PlayerResult::Win => Some(1.0),
+            PlayerResult::Draw => Some(0.0),
+            PlayerResult::Loss => Some(-1.0),
+            PlayerResult::Ongoing => None,
+        })
+    }
+
     /// Query the game-defined score for a particular player.
     ///
     /// # Arguments

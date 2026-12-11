@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "game": "hanabi",
+  "players": 2,
+  "parameters": {},
+  "seed": 42,
+  "cycles": 1,
+  "games_per_cycle": 1,
+  "parallel_games": 1,
+  "search": {
+    "schema_version": 1,
+    "tree_policy": "puct",
+    "rollout_length": 0,
+    "budgets": {"iterations": 2},
+    "value_completion": "require_full_vector",
+    "state_evaluator": {"name": "network_value"},
+    "puct_preferences": {"source": "probabilities", "evaluator": {"name": "network_policy"}}
+  },
+  "model": {
+    "payloads": ["fireworks", "players", "hands", "knowledge", "discards", "context", "clue_history"],
+    "hidden_sizes": [4],
+    "value_output": "players"
+  },
+  "exploration": {"move_policy": "visit_sampling", "root_noise": false},
+  "optimization": {"updates_per_cycle": 1, "batch_size": 4},
+  "evaluation": {"enabled": false},
+  "limits": {"max_moves": 200},
+  "output": {
+    "model_file": "../../results/hanabi-model.json",
+    "checkpoint_file": "../../results/hanabi-training.pt",
+    "report_file": "../../results/hanabi-results.json"
+  }
+}

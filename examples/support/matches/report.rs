@@ -128,6 +128,7 @@ pub fn describe_agent(player: &super::config::ResolvedPlayer) -> Result<(&'stati
     let algorithm = match player.kind {
         AgentConfig::FirstAvailable {} => "first_available",
         AgentConfig::Random {} => "random",
+        AgentConfig::HanabiClueAware {} => "hanabi_clue_aware",
         AgentConfig::Osla { .. } => "osla",
         AgentConfig::Mcts { .. } => "mcts",
         #[cfg(feature = "inference")]

@@ -132,6 +132,7 @@ impl BrowserGame for Game {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            hanabi: None,
             pandemic: None,
             cantstop: Some(
                 json!({"rules":p.rules(),"phase":p.phase(),"dice":p.dice(),"permanent":permanent,"temporary":temporary,"owners":owners}),

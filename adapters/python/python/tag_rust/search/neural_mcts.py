@@ -43,12 +43,13 @@ class NeuralMctsEvaluator:
         available = {payload.name: payload.tensor for payload in spec.payloads}
         if any(available.get(tensor.name) != tensor for tensor in contract.tensors):
             raise ValueError("MCTS model observation tensor specification mismatch")
-        if contract.value.units != "win=1,draw=0,loss=-1":
-            raise ValueError("neural MCTS currently requires win=1,draw=0,loss=-1 value units")
+        expected_units = "hanabi-score=2*fireworks/25-1" if spec.identity.game == "hanabi" else "win=1,draw=0,loss=-1"
+        if contract.value.units != expected_units:
+            raise ValueError(f"neural MCTS requires {expected_units} value units for this game")
         if contract.actions.mapping == "candidates":
             raise ValueError("candidate-feature neural MCTS needs a declared candidate encoder")
-        if spec.identity.game in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic"):
-            game_name = {"loveletter":"Love Letter", "cantstop":"Can't Stop", "sushigo":"Sushi Go!", "thegame":"The Game", "pandemic":"Pandemic"}[spec.identity.game]
+        if spec.identity.game in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
+            game_name = {"loveletter":"Love Letter", "cantstop":"Can't Stop", "sushigo":"Sushi Go!", "thegame":"The Game", "pandemic":"Pandemic", "hanabi":"Hanabi"}[spec.identity.game]
             if spec.identity.game == "loveletter" and any(t.name == "last_private_history" for t in contract.tensors):
                 raise ValueError("Love Letter MCTS cannot supply previous-round private history for hypothetical opponents")
             if (contract.value.players != tuple(range(spec.identity.player_count))

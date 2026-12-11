@@ -35,19 +35,19 @@ APIs, rendering, filesystems or GPU runtimes.
 
 ## Supported workflows
 
-| Capability | Tic-Tac-Toe | Connect 4 | Can't Stop | Love Letter | Sushi Go! | The Game | Pandemic |
-|---|---|---|---|---|---|---|---|
-| Players | 2 | 2 | 2-4 | 2-4 | 2-5 | 1-5 | 2-4 |
-| Rules and native matches/tournaments | Yes | Yes | Yes | Yes, classic rules | Yes | Native Random and MCTS matches | Yes, First Available and Random |
-| Random and native lookahead/MCTS | Yes | Yes | Yes, independent sampled simulations | Yes, observation-derived sampled simulations | Yes, sampled joint successors | Yes, sampled cooperative search | Random only |
-| Python create/observe/apply/reset/copy | Yes | Yes | Yes | Yes, private observations | Yes, joint choices resolve together | Yes, private hands | Not registered |
-| Python native/neural MCTS move calculation | Yes | Yes | Yes | Yes, model-input restrictions apply | Yes, full-seat values and UCB1 joint search | Yes, full team values | Not registered |
-| Complete-game MCTS self-play and frozen-model evaluation | Yes | Yes | Yes | Yes, shared-win targets | Yes, rotating seats | Not yet available | Not registered |
-| Local neural agents in native match/tournament CLI | Yes | Yes | Not registered | Not registered | Not registered | Not registered | Not registered |
-| Learner-step Gym episodes, including native OSLA teacher | Yes | Yes | Yes | Yes | Yes, joint opponent choices | Yes, one to five seats | Not registered |
-| Actor-critic collection/training workflow | Yes | Yes | Not registered | Not registered | Not yet | Not selected | Not registered |
-| Tabular Q-learning example | Default 3x3 game | Not supported by this example | Not supported by this example | Not supported by this example | Not supported by this example | Not supported by this example | Not supported by this example |
-| Playable browser, history, branches and portable files | Yes | Yes | Yes | Yes, permitted and privileged views are separate | Yes, complete joint records | Yes, Human/Random/native and Neural MCTS with privileged files | Yes, Human/Random with privileged files |
+| Capability | Tic-Tac-Toe | Connect 4 | Can't Stop | Love Letter | Sushi Go! | The Game | Pandemic | Hanabi |
+|---|---|---|---|---|---|---|---|---|
+| Players | 2 | 2 | 2-4 | 2-4 | 2-5 | 1-5 | 2-4 | 2-5 |
+| Rules and native matches/tournaments | Yes | Yes | Yes | Yes, classic rules | Yes | Yes, cooperative | Yes, cooperative | Yes, cooperative |
+| Random and native lookahead/MCTS | Yes | Yes | Yes, independent sampled simulations | Yes, observation-derived sampled simulations | Yes, sampled joint successors | Yes, sampled cooperative search | Yes, sampled cooperative search | Yes, clue-aware and sampled MCTS |
+| Python create/observe/apply/reset/copy | Yes | Yes | Yes | Yes, private observations | Yes, joint choices resolve together | Yes, private hands | Yes, open/closed hands | Yes, observer-specific hands |
+| Python native/neural MCTS move calculation | Yes | Yes | Yes | Yes, model-input restrictions apply | Yes, full-seat values and UCB1 joint search | Yes, full team values | Yes, full team values | Yes, full team values |
+| Complete-game MCTS self-play and frozen-model evaluation | Yes | Yes | Yes | Yes, shared-win targets | Yes, rotating seats | Yes, team values | Yes, team values | Yes, score-scaled team values |
+| Local neural agents in native match/tournament CLI | Yes | Yes | Not registered | Not registered | Not registered | Not registered | Yes, compatible exports | Not registered |
+| Learner-step Gym episodes, including native OSLA teacher | Yes | Yes | Yes | Yes | Yes, joint opponent choices | Yes, one to five seats | Yes | Yes |
+| Actor-critic collection/training workflow | Yes | Yes | Not registered | Not registered | Not yet | Not selected | Not registered | Not registered |
+| Tabular Q-learning example | Default 3x3 game | Not supported | Not supported | Not supported | Not supported | Not supported | Not supported | Not supported |
+| Playable browser, history, branches and portable files | Yes | Yes | Yes | Yes, separate permitted/privileged views | Yes, complete joint records | Yes, privileged files | Yes, privileged files | Yes, privileged files; no neural inference |
 
 Registration declares capabilities independently. Basic game operations do not
 imply an encoder, heuristic, learner environment or replay codec. Models must match

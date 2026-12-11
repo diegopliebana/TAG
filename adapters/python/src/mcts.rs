@@ -475,6 +475,15 @@ impl crate::engine::Engine {
             }};
         }
         match self {
+            Self::Hanabi(game) => {
+                if options.observers != ValueObservers::DecidingPlayer
+                    || options.settings.value_completion
+                        != tag_rust::search::mcts::ValueCompletion::RequireFullVector
+                {
+                    return Err("Hanabi MCTS requires deciding_player observations and require_full_vector completion".into());
+                }
+                start!(game, tag_rust::games::hanabi::HanabiForwardModel)
+            }
             Self::Pandemic(game) => {
                 if options.observers != ValueObservers::DecidingPlayer
                     || options.settings.value_completion

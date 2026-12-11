@@ -6,8 +6,8 @@ use tag_rust::agents::{
 };
 use tag_rust::core::{PlayerId, checkpoint::Checkpoint, joint};
 use tag_rust::games::{
-    cantstop as cs, connect4 as c4, loveletter as ll, pandemic as pd, sushigo as sg, thegame as tg,
-    tictactoe as ttt,
+    cantstop as cs, connect4 as c4, hanabi as hb, loveletter as ll, pandemic as pd, sushigo as sg,
+    thegame as tg, tictactoe as ttt,
 };
 use tag_rust::learning::{
     EncodedObservation, LearningError, LearningGame, LearningLimits, LearningSpec,
@@ -244,6 +244,7 @@ pub enum Engine {
     SushiGo(Box<Game<sg::SushiGoForwardModel>>),
     TheGame(Box<Game<tg::TheGameForwardModel>>),
     Pandemic(Box<Game<pd::PandemicForwardModel>>),
+    Hanabi(Box<Game<hb::HanabiForwardModel>>),
 }
 
 // A game is registered once for construction and name discovery. Its typed
@@ -254,6 +255,10 @@ struct GameRegistration {
     create: GameFactory,
 }
 const GAME_REGISTRY: &[GameRegistration] = &[
+    GameRegistration {
+        name: "hanabi",
+        create: create_hanabi,
+    },
     GameRegistration {
         name: "pandemic",
         create: create_pandemic,
@@ -451,6 +456,39 @@ fn create_pandemic(
         limits,
     )?)))
 }
+fn create_hanabi(
+    mut parameters: serde_json::Value,
+    players: usize,
+    limits: LearningLimits,
+) -> Result<Engine, Error> {
+    resolve_game_seed(&mut parameters)?;
+    let object = parameters
+        .as_object_mut()
+        .ok_or_else(|| invalid("parameters must be an object"))?;
+    let seed = object
+        .remove("seed")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| invalid("missing game seed"))?;
+    let first_player = object
+        .remove("first_player")
+        .map(serde_json::from_value::<usize>)
+        .transpose()
+        .map_err(invalid)?
+        .unwrap_or(0);
+    if let Some(key) = object.keys().next() {
+        return Err(invalid(format!("unknown parameter: {key}")));
+    }
+    let parameters = hb::Parameters {
+        seed,
+        first_player: PlayerId::new(first_player),
+    };
+    Ok(Engine::Hanabi(Box::new(Game::new(
+        hb::HanabiForwardModel,
+        parameters,
+        players,
+        limits,
+    )?)))
+}
 pub(crate) fn unsupported_game(game: &str, operation: &str) -> Error {
     invalid(format!(
         "{game} does not support {operation} in this Python adapter"
@@ -501,6 +539,7 @@ impl Engine {
             Self::SushiGo(game) => Some(game.parameters.seed),
             Self::TheGame(game) => Some(game.parameters.seed),
             Self::Pandemic(game) => Some(game.parameters.seed),
+            Self::Hanabi(game) => Some(game.parameters.seed),
             _ => None,
         }
     }
@@ -513,6 +552,7 @@ impl Engine {
             Self::SushiGo(g) => &g.description,
             Self::TheGame(g) => &g.description,
             Self::Pandemic(g) => &g.description,
+            Self::Hanabi(g) => &g.description,
         };
         description.payloads.iter().map(|p| p.name()).collect()
     }
@@ -527,6 +567,7 @@ impl Engine {
             Self::SushiGo(game) => Ok(game.description.clone()),
             Self::TheGame(game) => Ok(game.description.clone()),
             Self::Pandemic(game) => Ok(game.description.clone()),
+            Self::Hanabi(game) => Ok(game.description.clone()),
         }
     }
 
@@ -540,6 +581,7 @@ impl Engine {
             Self::SushiGo(game) => game.next_player(),
             Self::TheGame(game) => game.next_player(),
             Self::Pandemic(game) => game.next_player(),
+            Self::Hanabi(game) => game.next_player(),
         }
         .map(PlayerId::index)
     }
@@ -554,6 +596,7 @@ impl Engine {
             Self::SushiGo(game) => game.observe(observer, names),
             Self::TheGame(game) => game.observe(observer, names),
             Self::Pandemic(game) => game.observe(observer, names),
+            Self::Hanabi(game) => game.observe(observer, names),
         }
     }
 
@@ -567,6 +610,7 @@ impl Engine {
             Self::SushiGo(game) => game.apply(id, actor),
             Self::TheGame(game) => game.apply(id, actor),
             Self::Pandemic(game) => game.apply(id, actor),
+            Self::Hanabi(game) => game.apply(id, actor),
         }
     }
 
@@ -580,6 +624,7 @@ impl Engine {
             Self::SushiGo(game) => game.reset(),
             Self::TheGame(game) => game.reset(),
             Self::Pandemic(game) => game.reset(),
+            Self::Hanabi(game) => game.reset(),
         }
     }
 
@@ -593,6 +638,7 @@ impl Engine {
             Self::SushiGo(game) => Ok(Self::SushiGo(Box::new(game.snapshot()?))),
             Self::TheGame(game) => Ok(Self::TheGame(Box::new(game.snapshot()?))),
             Self::Pandemic(game) => Ok(Self::Pandemic(Box::new(game.snapshot()?))),
+            Self::Hanabi(game) => Ok(Self::Hanabi(Box::new(game.snapshot()?))),
         }
     }
 
@@ -616,10 +662,13 @@ impl Engine {
                 | Self::SushiGo(_)
                 | Self::TheGame(_)
                 | Self::Pandemic(_)
+                | Self::Hanabi(_)
         ) && snapshot.is_some()
         {
             return Err(unsupported_game(
-                if matches!(self, Self::Pandemic(_)) {
+                if matches!(self, Self::Hanabi(_)) {
+                    "Hanabi"
+                } else if matches!(self, Self::Pandemic(_)) {
                     "Pandemic"
                 } else if matches!(self, Self::TheGame(_)) {
                     "The Game"
@@ -684,6 +733,9 @@ impl Engine {
             Self::Pandemic(game) => {
                 game.session.set_controller(PlayerId::new(player), None)?;
             }
+            Self::Hanabi(game) => {
+                game.session.set_controller(PlayerId::new(player), None)?;
+            }
         }
         Ok(())
     }
@@ -696,6 +748,7 @@ impl Engine {
             Self::SushiGo(game) => game.native_evaluators.get(player),
             Self::TheGame(game) => game.native_evaluators.get(player),
             Self::Pandemic(game) => game.native_evaluators.get(player),
+            Self::Hanabi(game) => game.native_evaluators.get(player),
         }
         .ok_or_else(|| Error::Invalid("unknown controller seat".into()))?;
         Ok(if backend.is_some() {
@@ -713,6 +766,7 @@ impl Engine {
             Self::SushiGo(game) => game.session.checkpoint(PlayerId::new(player))?,
             Self::TheGame(game) => game.session.checkpoint(PlayerId::new(player))?,
             Self::Pandemic(game) => game.session.checkpoint(PlayerId::new(player))?,
+            Self::Hanabi(game) => game.session.checkpoint(PlayerId::new(player))?,
         })
     }
     pub fn prepare(&mut self) -> Result<EvaluationRequest, Error> {
@@ -733,6 +787,7 @@ impl Engine {
             Self::SushiGo(_) => return Err(unsupported_game("Sushi Go!", "external evaluation")),
             Self::TheGame(_) => return Err(unsupported_game("The Game", "external evaluation")),
             Self::Pandemic(_) => return Err(unsupported_game("Pandemic", "external evaluation")),
+            Self::Hanabi(_) => return Err(unsupported_game("Hanabi", "external evaluation")),
         })
     }
     pub fn finish(
@@ -752,6 +807,7 @@ impl Engine {
             Self::SushiGo(_) => return Err(unsupported_game("Sushi Go!", "external evaluation")),
             Self::TheGame(_) => return Err(unsupported_game("The Game", "external evaluation")),
             Self::Pandemic(_) => return Err(unsupported_game("Pandemic", "external evaluation")),
+            Self::Hanabi(_) => return Err(unsupported_game("Hanabi", "external evaluation")),
         })
     }
     pub fn commit(&mut self, key: &EvaluationKey) -> Result<(), Error> {
@@ -763,6 +819,7 @@ impl Engine {
             Self::SushiGo(game) => game.session.commit(key)?,
             Self::TheGame(game) => game.session.commit(key)?,
             Self::Pandemic(game) => game.session.commit(key)?,
+            Self::Hanabi(game) => game.session.commit(key)?,
         }
         Ok(())
     }
@@ -775,6 +832,7 @@ impl Engine {
             Self::SushiGo(game) => game.session.cancel(key)?,
             Self::TheGame(game) => game.session.cancel(key)?,
             Self::Pandemic(game) => game.session.cancel(key)?,
+            Self::Hanabi(game) => game.session.cancel(key)?,
         }
         Ok(())
     }

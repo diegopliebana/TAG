@@ -33,6 +33,7 @@
 .game-panel .board-scroll[data-display="fit"] { overflow: hidden; }
 .game-panel .board-scroll[data-display="fit"]:has(.cantstop-board) { overflow: auto; }
 .game-panel .board-scroll[data-display="fit"]:has(.loveletter-table) { overflow: auto; }
+.game-panel .board-scroll[data-display="fit"]:has(.hanabi-board) { overflow: auto; }
 .game-panel .art-board { width: calc(var(--cell) * var(--board-columns)); }
 .game-panel .art-board thead td { height: calc(var(--cell) * .6); line-height: 0; }
 .game-panel .art-board thead button { display: block; height: calc(var(--cell) * .6); border-width: min(1px, calc(var(--cell) * .1)); font-size: min(13px, calc(var(--cell) * .18)); line-height: 1; padding: 0; margin: 0; overflow: hidden; }
@@ -151,6 +152,21 @@
 .thegame-revealed-hands { display:grid;gap:.7rem;margin-top:1rem; }
 .thegame-revealed-seat h4 { margin:0 0 .35rem; }
 .thegame-actions button { min-height:44px; }
+/* Hanabi uses text card faces and clue masks supplied by the Rust observation. */
+.hanabi-board { display:grid;gap:.8rem;width:100%;zoom:var(--hanabi-scale,1); }
+.hanabi-summary { font-weight:700;font-size:1.15rem;margin:0; }
+.hanabi-phase { margin:0;color:var(--muted); }
+.hanabi-fireworks { display:grid;grid-template-columns:repeat(5,minmax(7rem,1fr));gap:.5rem; }
+.hanabi-firework { display:flex;justify-content:space-between;align-items:center;padding:.7rem;border:2px solid var(--line);border-radius:.7rem;background:var(--panel); }
+.hanabi-red { border-color:#c94c51; }.hanabi-yellow { border-color:#d4a828; }.hanabi-green { border-color:#429a70; }.hanabi-white { border-color:#b9c9cc; }.hanabi-blue { border-color:#478ac4; }
+.hanabi-hands { display:grid;gap:.6rem; }.hanabi-hand,.hanabi-actions,.hanabi-discards,.hanabi-clue-history { border:1px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--panel); }
+.hanabi-hand h4,.hanabi-actions h3,.hanabi-discards h3,.hanabi-clue-history h3 { margin:0 0 .45rem; }
+.hanabi-cards { display:flex;flex-wrap:wrap;gap:.5rem; }
+.hanabi-card { display:grid;gap:.2rem;min-width:6.5rem;min-height:6rem;padding:.5rem;border:2px solid var(--line);border-radius:.55rem;background:var(--soft); }
+.hanabi-card strong { font-size:1.2rem; }.hanabi-card small,.hanabi-knowledge { font-size:.72rem; }.hanabi-knowledge { max-width:9rem;line-height:1.2; }
+.hanabi-action-group { display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.5rem 0; }.hanabi-action-group h4 { flex-basis:100%;margin:0; }.hanabi-action-group button { min-height:40px; }
+.hanabi-clue-history p,.hanabi-discards p { margin:.25rem 0; }
+@media(max-width:750px){.hanabi-fireworks{grid-template-columns:repeat(2,minmax(7rem,1fr));}}
 @media(max-width:650px){.thegame-piles{grid-template-columns:repeat(2,minmax(8rem,1fr));}}
 .pandemic-board { display:grid;gap:.8rem;width:max(100%,1600px);zoom:var(--pandemic-scale,1); }
 .pandemic-summary,.pandemic-status { font-weight:700; }

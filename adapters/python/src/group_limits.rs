@@ -15,6 +15,7 @@ impl Engine {
             Self::SushiGo(g) => g.session.has_pending(),
             Self::TheGame(g) => g.session.has_pending(),
             Self::Pandemic(g) => g.session.has_pending(),
+            Self::Hanabi(g) => g.session.has_pending(),
         }
     }
 
@@ -53,6 +54,12 @@ impl Engine {
                     "external evaluation",
                 ));
             }
+            Self::Hanabi(_) => {
+                return Err(crate::engine::unsupported_game(
+                    "Hanabi",
+                    "external evaluation",
+                ));
+            }
         }
         Ok(())
     }
@@ -68,6 +75,7 @@ impl Engine {
             Self::SushiGo(game) => &game.description,
             Self::TheGame(game) => &game.description,
             Self::Pandemic(game) => &game.description,
+            Self::Hanabi(game) => &game.description,
         };
         let mut rows_max = 0;
         let mut bytes_max = 0;

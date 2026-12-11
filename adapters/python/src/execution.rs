@@ -164,6 +164,13 @@ impl Engine {
                     Decision::Player(actor) => Stop::Human(actor.index()),
                 }),
             },
+            Self::Hanabi(game) => Progress {
+                moves: 0,
+                stop: Ok(match game.session.next_player() {
+                    Decision::Finished => Stop::Finished,
+                    Decision::Player(actor) => Stop::Human(actor.index()),
+                }),
+            },
         }
     }
     pub fn resume(
@@ -206,6 +213,13 @@ impl Engine {
                 moves: 0,
                 stop: Err(crate::engine::unsupported_game(
                     "Pandemic",
+                    "external evaluation",
+                )),
+            },
+            Self::Hanabi(_) => Progress {
+                moves: 0,
+                stop: Err(crate::engine::unsupported_game(
+                    "Hanabi",
                     "external evaluation",
                 )),
             },

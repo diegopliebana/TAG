@@ -1,6 +1,6 @@
 # Public source inventory
 
-This export contains 1,167 files, including this report and
+This export contains 1,186 files, including this report and
 `public-export.json`. Build products, Git history, local environments,
 development records and training outputs are excluded.
 
@@ -10,15 +10,15 @@ and graphics are in the total file count but outside this source table.
 
 | Language | Source files | Physical lines |
 |---|---:|---:|
-| CSS | 2 | 368 |
+| CSS | 2 | 384 |
 | HTML | 5 | 133 |
 | Java | 7 | 637 |
-| JavaScript | 59 | 6,079 |
+| JavaScript | 61 | 6,272 |
 | PowerShell | 5 | 252 |
-| Python | 149 | 17,762 |
+| Python | 151 | 17,978 |
 | Python interface | 1 | 126 |
-| Rust | 271 | 68,934 |
-| **Total** | **499** | **94,291** |
+| Rust | 280 | 71,717 |
+| **Total** | **512** | **97,499** |
 
 `public-export.json` lists the exact exported paths and SHA-256 hashes
 (excluding its own hash). The [framework census](framework-size/README.md)

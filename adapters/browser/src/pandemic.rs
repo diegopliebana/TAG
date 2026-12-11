@@ -204,6 +204,7 @@ impl BrowserGame for Game {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            hanabi: None,
             width: 12,
             height: 4,
             cells: Vec::new(),

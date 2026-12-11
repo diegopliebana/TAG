@@ -11,6 +11,7 @@ use tag_rust::agents::{
 use tag_rust::core::checkpoint::Checkpoint;
 use tag_rust::core::{ForwardModel, PlayerId, PlayerResult, PublicInformationModel};
 use tag_rust::core::{evaluation::Evaluator, random::AgentRng, simulation::SimulationModel};
+use tag_rust::games::hanabi::ClueAwareAgent;
 use tag_rust::replay::ReplayGame;
 use tag_rust::search::mcts::{Counters, EvaluatorRegistry, NativeEvaluators, Settings};
 use tag_rust::session::BuiltinAgent;
@@ -41,6 +42,12 @@ pub trait MatchGame:
         Self: Sized,
     {
         Err("this game has no OSLA capability".into())
+    }
+    fn hanabi_clue_aware(_seed: u64) -> Result<MatchAgent<Self>>
+    where
+        Self: Sized,
+    {
+        Err("hanabi_clue_aware requires Hanabi".into())
     }
     fn mcts(_settings: Settings, _registry: &EvaluatorRegistry<Self>) -> Result<MatchAgent<Self>>
     where
@@ -322,6 +329,25 @@ impl MatchGame for tag_rust::games::thegame::TheGameForwardModel {
     }
 }
 
+impl MatchGame for tag_rust::games::hanabi::HanabiForwardModel {
+    const STOCHASTIC: bool = true;
+    fn registry() -> EvaluatorRegistry<Self> {
+        Self::native_evaluators()
+    }
+    fn hanabi_clue_aware(seed: u64) -> Result<MatchAgent<Self>> {
+        Ok(native(ClueAwareAgent::new(seed)))
+    }
+    fn mcts(settings: Settings, registry: &EvaluatorRegistry<Self>) -> Result<MatchAgent<Self>> {
+        native_mcts(settings, registry)
+    }
+    fn game_seed(p: &Self::Parameters) -> Option<u64> {
+        Some(p.seed)
+    }
+    fn with_game_seed(p: &Self::Parameters, seed: u64) -> Self::Parameters {
+        tag_rust::games::hanabi::Parameters { seed, ..*p }
+    }
+}
+
 impl MatchGame for tag_rust::games::pandemic::PandemicForwardModel {
     const STOCHASTIC: bool = true;
     fn registry() -> EvaluatorRegistry<Self> {
@@ -476,6 +502,7 @@ pub fn build<F: MatchGame>(
     match player.kind {
         AgentConfig::FirstAvailable {} => Ok(native(FirstAvailableAgent::new(seed))),
         AgentConfig::Random {} => Ok(native(RandomAgent::new(seed))),
+        AgentConfig::HanabiClueAware {} => F::hanabi_clue_aware(seed),
         AgentConfig::Osla {
             repetitions_per_action,
         } => F::osla(seed, repetitions_per_action),

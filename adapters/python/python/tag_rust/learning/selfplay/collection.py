@@ -11,6 +11,13 @@ from .noise import RootNoiseEvaluator
 from .seeds import workflow_seed,game_parameters
 from ..outcomes import terminal_rewards
 
+def hanabi_rewards(score,players):
+    """One shared, bounded terminal target derived from the rule-owned firework score."""
+    if type(score) is not int or not 0 <= score <= 25:
+        raise ValueError("Hanabi score must be an integer in 0..25")
+    value = np.float32(np.float32(2*score)/np.float32(25)-np.float32(1))
+    return np.full(players,value,dtype=np.float32)
+
 
 @dataclass(frozen=True)
 class SelfPlayGame:
@@ -174,11 +181,12 @@ def collect_games(settings,snapshot,*,first_game_id=0):
                 member.search = None
                 if member.game.next_player is None:
                     codes = tuple(int(code) for code in member.game.observe(0,()).results)
-                    rewards = terminal_rewards(codes)
+                    score = (int(member.game.observe(0,("context",)).payloads["context"][5])
+                             if settings.game == "hanabi" else None)
+                    rewards = hanabi_rewards(score,settings.players) if settings.game == "hanabi" else terminal_rewards(codes)
                     positions = tuple(PositionExample(**record,terminal_values=rewards.copy()) for record in member.records)
                     for position in positions:
                         validate_example(position,contract,max_bytes=settings.data.max_bytes)
-                    score = None
                     if settings.game == "thegame":
                         # The public context's seventh entry is the rule-owned
                         # cards-placed count; it is separate from team reward.

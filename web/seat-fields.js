@@ -1,5 +1,5 @@
 import { readSeed, CryptoSeeds } from "./setup.js";
-export const controllerName = kind => ({ human: "Human", random: "Random", first_available: "First Available", osla: "OSLA", sampled_osla: "Sampled OSLA", mcts: "MCTS", neural_mcts: "Neural MCTS", q_learning: "Q-learning", neural_osla: "Neural OSLA" })[kind];
+export const controllerName = kind => ({ human: "Human", random: "Random", hanabi_clue_aware: "Clue-aware", first_available: "First Available", osla: "OSLA", sampled_osla: "Sampled OSLA", mcts: "MCTS", neural_mcts: "Neural MCTS", q_learning: "Q-learning", neural_osla: "Neural OSLA" })[kind];
 let models = [], loadModel = null;
 const modelFields = new Set();
 const fieldGroups = new WeakMap(), seatCounts = new WeakMap();
@@ -18,10 +18,10 @@ export function createSeatFields(container, seeds, prefix = "", count = 2, game 
     const section = document.createElement("div"); section.className = "seat-settings";
     const label = document.createElement("label"); label.textContent = `Player ${seat}`;
     const select = document.createElement("select"); select.id = `${prefix}controller-${seat}`;
-    for (const kind of game === "thegame" ? ["human", "random", "mcts", "neural_mcts"] : ["cantstop","loveletter","sushigo","pandemic"].includes(game) ? ["human", "random", "first_available", "sampled_osla", "mcts", "neural_mcts"] : ["human", "random", "first_available", "osla", "mcts", "neural_mcts", "q_learning", "neural_osla"]) {
+    for (const kind of game === "hanabi" ? ["human","random","hanabi_clue_aware","mcts"] : game === "thegame" ? ["human", "random", "mcts", "neural_mcts"] : ["cantstop","loveletter","sushigo","pandemic"].includes(game) ? ["human", "random", "first_available", "sampled_osla", "mcts", "neural_mcts"] : ["human", "random", "first_available", "osla", "mcts", "neural_mcts", "q_learning", "neural_osla"]) {
       const option = document.createElement("option"); option.value = kind; option.textContent = controllerName(kind); select.append(option);
     }
-    select.value = seat === 0 ? "human" : ["thegame","pandemic"].includes(game) ? "random" : ["cantstop","loveletter","sushigo"].includes(game) ? "sampled_osla" : "osla"; label.append(select);
+    select.value = seat === 0 ? "human" : game === "hanabi" ? "hanabi_clue_aware" : ["thegame","pandemic"].includes(game) ? "random" : ["cantstop","loveletter","sushigo"].includes(game) ? "sampled_osla" : "osla"; label.append(select);
     const seedLabel = document.createElement("label"); seedLabel.textContent = `Player ${seat} seed`; seedLabel.hidden = select.value === "human";
     const controls = document.createElement("div"); controls.className = "seed-controls";
     const input = document.createElement("input"); input.type = "text"; input.inputMode = "numeric"; input.id = `${prefix}seed-${seat}`;
@@ -63,7 +63,7 @@ export function createSeatFields(container, seeds, prefix = "", count = 2, game 
     modelLabel.append(modelSelect, upload, status); section.append(modelLabel); refresh();
     const searchLabel = document.createElement("label"); searchLabel.textContent = `Player ${seat} MCTS JSON`;
     const search = document.createElement("textarea"); search.id = `${prefix}mcts-${seat}`;
-    search.rows = 8; search.value = JSON.stringify({ schema_version: 1, ...(game === "thegame" ? { structured_actions: true } : {}), ...(["thegame","pandemic"].includes(game) ? { value_completion: "require_full_vector" } : {}), rollout_length: 0,
+    search.rows = 8; search.value = JSON.stringify({ schema_version: 1, ...(game === "thegame" ? { structured_actions: true } : {}), ...(["thegame","pandemic","hanabi"].includes(game) ? { value_completion: "require_full_vector" } : {}), rollout_length: 0,
       budgets: { iterations: 256 }, state_evaluator: { name: "game_heuristic" } }, null, 2);
     search.setAttribute("aria-label", `Player ${seat} MCTS JSON`);
     const searchFile = document.createElement("input"); searchFile.type = "file";

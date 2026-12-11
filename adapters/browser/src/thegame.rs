@@ -220,6 +220,7 @@ impl BrowserGame for Game {
                 "action_paths":action_paths,
             })),
             pandemic: None,
+            hanabi: None,
             width: 4,
             height: 1,
             cells: Vec::new(),

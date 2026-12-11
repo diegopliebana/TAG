@@ -3,6 +3,7 @@ mod cantstop;
 mod engine;
 mod errors;
 mod games;
+mod hanabi;
 mod joint_runtime;
 mod learned;
 mod loveletter;

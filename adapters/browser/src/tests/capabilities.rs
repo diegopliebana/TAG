@@ -84,6 +84,7 @@ impl BrowserGame for TinyGame {
             loveletter: None,
             sushigo: None,
             thegame: None,
+            hanabi: None,
             pandemic: None,
             width: 1,
             height: 1,

@@ -44,12 +44,13 @@ class SelfPlaySession:
         self.runtime = runtime_identity()
         with create(settings.game,game_parameters(settings,0),players=settings.players,max_cells=settings.limits.max_cells,
                     max_bytes=settings.limits.max_request_bytes) as game:
-            if settings.evaluation.enabled and settings.players != 2 and settings.game not in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic"):
+            if settings.evaluation.enabled and settings.players != 2 and settings.game not in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
                 raise ValueError("candidate/opponent evaluation currently requires two players")
             players = None if settings.model.value_output == "observer" else (settings.model.value_players or tuple(range(settings.players)))
             if players is not None and set(players) != set(range(settings.players)):
                 raise ValueError("value_players must cover every game player exactly once")
-            value = ValueSpec(players=players,gamma=1.,discount_clock="environment-action")
+            value = ValueSpec(players=players,gamma=1.,discount_clock="environment-action",
+                units="hanabi-score=2*fireworks/25-1" if settings.game=="hanabi" else "win=1,draw=0,loss=-1")
             contract = ModelContract.from_spec(game.spec(),payloads=settings.model.payloads,value=value)
             if contract.identity.player_count != settings.players:
                 raise ValueError("game encoding and configured player counts differ")
@@ -82,7 +83,7 @@ class SelfPlaySession:
             with start_search(game,settings,prototype,neural_evaluator(FrozenModel(self.model))):
                 pass
             if settings.evaluation.enabled:
-                if settings.game in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic"):
+                if settings.game in ("cantstop", "loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
                     from .lineup_evaluation import validate_lineup
                     validate_lineup(settings,FrozenModel(self.model),game)
                 else:
@@ -176,9 +177,9 @@ class SelfPlaySession:
                 "first_game_id":first_game,"next_game_id":self.next_game_id,"updates":self.updates,
                 "games":[{"game_id":game.game_id,"outcomes":list(game.outcomes),"moves":len(game.positions),
                           **({"first_player":(game_parameters(self.settings,game.game_id)["first_player"]
-                                               if self.settings.game == "thegame" else game.positions[0].actor),
+                                               if self.settings.game in ("thegame","hanabi") else game.positions[0].actor),
                               "actions":[position.action for position in game.positions]}
-                             if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic") else {}),
+                             if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic", "hanabi") else {}),
                           **({"game_seed":game.game_seed} if game.game_seed is not None else {}),
                           **({"score":game.score} if game.score is not None else {})} for game in collected.games],
                 "collection":collected.metrics,"optimization":updates,"training_ms":training_ms,
@@ -186,7 +187,7 @@ class SelfPlaySession:
                 "buffer_digest":self.buffer.digest(),"evaluation":evaluation,"elapsed_ms":(time.perf_counter()-started)*1000}
             if seed_version(self.settings) == 2:
                 report.update(seat_outcome_counts((game.outcomes for game in collected.games),self.settings.players))
-            if self.settings.game == "thegame":
+            if self.settings.game in ("thegame","hanabi"):
                 average = sum(game.score for game in collected.games) / len(collected.games)
                 report["combined"]["average_score"] = average
                 for seat in report["per_seat"]:
@@ -214,6 +215,6 @@ class SelfPlaySession:
                 "initial_identity":self.initial_identity,"settings":self.settings.document(),
                 "model_context":{"observers":list(range(self.settings.players)),
                     "turn_context":"any_turn" if self.model.contract.value.players is None else "own_turn"}}
-        if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
+        if self.settings.game in ("loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
             result["information_access"] = "privileged-research"
         return result

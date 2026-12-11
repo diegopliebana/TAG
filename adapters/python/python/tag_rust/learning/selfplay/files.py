@@ -10,7 +10,7 @@ from tag_rust.learning.snapshot import FrozenModel
 from tag_rust.learning.training import runtime_identity
 from .settings import SelfPlaySettings
 from .data import PositionExample,validate_example
-from .collection import terminal_rewards
+from .collection import terminal_rewards,hanabi_rewards
 from .seeds import workflow_seed,seed_version,game_parameters
 from ..outcomes import seat_outcome_counts
 
@@ -40,7 +40,7 @@ def save_checkpoint(path,session):
         "sample_rng":session.sample_rng.bit_generator.state,"runtime":session.runtime,
         "positions":[_position_document(position) for position in session.buffer._positions],
         "buffer_bytes":session.buffer.nbytes,"buffer_dropped":session.buffer.dropped,"buffer_digest":session.buffer.digest()}
-    if session.settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
+    if session.settings.game in ("loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
         document["information_access"] = document["model"]["provenance"]["information_access"]
     def write(stream):
         torch.save(document,stream)
@@ -101,7 +101,7 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
             provenance = data["model"].get("provenance")
             if not isinstance(provenance,dict) or provenance.get("seed_derivation_version") != 2:
                 raise ValueError("checkpoint model seed derivation provenance differs")
-            if settings.game in ("loveletter", "sushigo", "thegame", "pandemic") and (
+            if settings.game in ("loveletter", "sushigo", "thegame", "pandemic", "hanabi") and (
                 provenance.get("settings") != settings.document()
                 or provenance.get("master_seed") != settings.seed
                 or provenance.get("completed_cycles") != completed
@@ -139,6 +139,12 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                     len(set(game["outcomes"])) != 1 or game["outcomes"][0] not in (1, 3)
                 ):
                     raise ValueError("Pandemic completed games require one shared win/loss outcome")
+                if settings.game == "hanabi" and (
+                    len(set(game["outcomes"])) != 1 or game["outcomes"][0] not in (1,2,3)
+                    or type(game.get("score")) is not int or not 0 <= game["score"] <= 25
+                    or (game["outcomes"][0] == 1) != (game["score"] == 25)
+                ):
+                    raise ValueError("Hanabi completed team result/score differ")
                 if seed_version(settings) == 2 and (
                     type(game.get("game_seed")) is not int or game["game_seed"] !=
                     workflow_seed(settings,"selfplay",logical,purpose="game-chance")
@@ -147,7 +153,7 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                 games[logical] = (game,report["before_identity"])
             if seed_version(settings) == 2:
                 summary = seat_outcome_counts((game["outcomes"] for game in report["games"]),settings.players)
-                if settings.game == "thegame":
+                if settings.game in ("thegame","hanabi"):
                     average = sum(game["score"] for game in report["games"]) / len(report["games"])
                     summary["combined"]["average_score"] = average
                     for seat in summary["per_seat"]:
@@ -169,7 +175,8 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                 raise ValueError("checkpoint positions are not ordered completed-game records")
             game,source_identity = games[position.game_id]
             if (position.ply >= game["moves"] or position.model_identity != source_identity
-                or not np.array_equal(position.terminal_values,terminal_rewards(game["outcomes"]))
+                or not np.array_equal(position.terminal_values,
+                    hanabi_rewards(game["score"],settings.players) if settings.game=="hanabi" else terminal_rewards(game["outcomes"]))
                 or position.search_seed != workflow_seed(settings,"selfplay",position.game_id,position.ply,"search")
                 or position.noise_seed != workflow_seed(settings,"selfplay",position.game_id,position.ply,"root-noise")):
                 raise ValueError("checkpoint position outcome/seed/model provenance differs")
@@ -190,7 +197,7 @@ def load_checkpoint(path,*,max_bytes=512*1024*1024):
                 raise ValueError("checkpoint buffer differs from its completed cycle")
         elif positions or data["buffer_dropped"] or data["buffer_bytes"]:
             raise ValueError("initial checkpoint must have an empty buffer")
-        if settings.game in ("loveletter", "sushigo", "thegame", "pandemic"):
+        if settings.game in ("loveletter", "sushigo", "thegame", "pandemic", "hanabi"):
             _validate_replay(settings,data["history"],positions)
         # Numeric input arrays are now independently owned and checked. Restore
         # Adam only after its settings agree with this completed-cycle schedule.
@@ -267,6 +274,8 @@ def _validate_replay(settings,history,positions):
                     raise ValueError("checkpoint completed outcomes differ from real-game replay")
                 if settings.game == "thegame" and int(game.observe(0,("context",)).payloads["context"][6]) != record["score"]:
                     raise ValueError("checkpoint completed team score differs from real-game replay")
+                if settings.game == "hanabi" and int(game.observe(0,("context",)).payloads["context"][5]) != record["score"]:
+                    raise ValueError("checkpoint completed Hanabi score differs from real-game replay")
 
 
 def save_outputs(session):

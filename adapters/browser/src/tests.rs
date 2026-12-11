@@ -8,6 +8,7 @@ use tag_rust::replay::{BoardStateData, PersistableGame};
 mod cantstop;
 mod capabilities;
 mod files;
+mod hanabi;
 mod history;
 mod learned;
 mod loveletter;

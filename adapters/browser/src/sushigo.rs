@@ -207,6 +207,7 @@ impl BrowserGame for Game {
                 "public_only":false
             })),
             thegame: None,
+            hanabi: None,
             pandemic: None,
             width: 12,
             height: 5,

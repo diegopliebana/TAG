@@ -46,6 +46,7 @@ pub enum GameKind {
     Loveletter,
     Sushigo,
     Thegame,
+    Hanabi,
     Pandemic,
 }
 /// Explicit seat policy; AI randomness is initialized independently per seat.
@@ -54,6 +55,9 @@ pub enum GameKind {
 pub enum SeatSetup {
     Human,
     Random {
+        seed: String,
+    },
+    HanabiClueAware {
         seed: String,
     },
     FirstAvailable {
@@ -169,6 +173,8 @@ pub struct BoardView {
     pub sushigo: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thegame: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hanabi: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pandemic: Option<Value>,
     pub width: usize,

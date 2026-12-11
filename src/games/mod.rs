@@ -2,6 +2,7 @@
 
 pub mod cantstop;
 pub mod connect4;
+pub mod hanabi;
 pub mod loveletter;
 pub mod pandemic;
 pub mod sushigo;

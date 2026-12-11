@@ -63,7 +63,7 @@ impl Network {
             || !contract["candidate_tensor"].is_null()
         {
             return Err(invalid(
-                "reference browser requires format 2, fixed policy and observer win/draw/loss values",
+                "reference network requires format 2 and a fixed policy",
             ));
         }
         let players = positive(&contract["identity"]["player_count"])?;
@@ -99,11 +99,16 @@ impl Network {
         let selfplay = value["gamma"] == 1.0 && value["discount_clock"] == "environment-action";
         if value.as_object().is_none_or(|v| v.len() != 5)
             || value["bounds"] != json!([-1.0, 1.0])
-            || value["units"] != "win=1,draw=0,loss=-1"
+            || value["units"]
+                != if contract["identity"]["game"] == "hanabi" {
+                    "hanabi-score=2*fireworks/25-1"
+                } else {
+                    "win=1,draw=0,loss=-1"
+                }
             || !(legacy || selfplay)
         {
             return Err(invalid(
-                "unsupported value contract: expected discounted observer values or gamma=1 self-play outcomes",
+                "unsupported value contract: expected declared bounded outcome or Hanabi score units",
             ));
         }
         let tensors = contract["tensors"]

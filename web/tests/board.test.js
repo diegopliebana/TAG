@@ -51,6 +51,31 @@ test("Connect 4 columns retain identity and game changes rebuild their structure
   assert.notEqual(board.children[0], old); assert.equal(board.buttons().length, 4);
 });
 
+test("Hanabi board shows permitted hands and offered clue controls", () => {
+  const board=container(),picked=[];
+  const clue={Clue:{target:1,clue:{Color:"Red"}}};
+  const view={game:"hanabi",observer:0,next_player:0,controllers:[{kind:"human"},{kind:"human"}],
+    board:{width:5,height:1,hanabi:{fireworks:[0,0,0,0,0],clues:8,strikes:0,draw_count:40,
+      final_turns_remaining:null,turns_completed:0,active_player:0,discards:[],clue_history:[],
+      hands:[[null], [{color:"Red",rank:1}]],knowledge:[[{colors:31,ranks:31}],[{colors:31,ranks:31}]],public_only:false}},
+    actions:[clue,{Play:{slot:0}},{Discard:{slot:0}}]};
+  renderBoard(board,view,action=>picked.push(action));
+  assert.equal(board.children[0].children[3].className,"hanabi-actions");
+  assert.equal(board.children[0].children[4].className,"hanabi-hands");
+  assert.ok(JSON.stringify(board).includes("Red 1"));
+  assert.ok(JSON.stringify(board).includes("Color: Red/Yellow/Green/White/Blue"));
+  assert.equal(board.buttons().length,3);
+  board.buttons()[0].onclick();assert.deepEqual(picked,[clue]);
+  const publicView={...view,observer:null,next_player:0,actions:[],board:{...view.board,hanabi:{...view.board.hanabi,
+    hands:[[null],[null]],public_only:true}}};
+  renderBoard(board,publicView,action=>picked.push(action));
+  assert.ok(!JSON.stringify(board).includes("Red 1"));
+  assert.equal(board.buttons().length,0);
+  renderBoard(board,{...publicView,board:{...publicView.board,hanabi:{...publicView.board.hanabi,
+    privileged_hands:[[{color:"Blue",rank:2}],[{color:"Red",rank:1}]],privileged_deck:[]}}},()=>{});
+  assert.ok(JSON.stringify(board).includes("Blue 2"));
+});
+
 test("Sushi Go! keeps opponent cards face down until privileged reveal", () => {
   const board=container(), action={Pick:"Tempura"}, double={Chopsticks:{first:"Wasabi",second:"SalmonNigiri"}}, picked=[];
   const view={game:"sushigo",observer:0,waiting_seats:[0,1],controllers:[{kind:"human"},{kind:"human"}],

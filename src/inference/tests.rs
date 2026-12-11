@@ -3,6 +3,43 @@ use super::*;
 use crate::core::{Decision, ForwardModel, PlayerId};
 use crate::games::{connect4::Connect4ForwardModel, tictactoe::TicTacToeForwardModel};
 use crate::learning::{LearningGame, LearningLimits};
+#[test]
+fn hanabi_score_model_matches_pytorch_on_a_permitted_view() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let model =
+        LearnedModel::parse(&std::fs::read_to_string(dir.join("hanabi-two-model.json")).unwrap())
+            .unwrap();
+    let expected: Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("hanabi-two-predictions.json")).unwrap(),
+    )
+    .unwrap();
+    let game = crate::games::hanabi::HanabiForwardModel;
+    let p = crate::games::hanabi::Parameters {
+        seed: 42,
+        first_player: PlayerId::new(0),
+    };
+    model
+        .validate_spec(
+            &game
+                .learning_spec_for_players(&p, 2, LearningLimits::default())
+                .unwrap(),
+        )
+        .unwrap();
+    let state = game.init_state(&p, 2).unwrap();
+    let observation = game.observe(&state, PlayerId::new(0)).unwrap();
+    assert!(observation.hands[0].iter().all(Option::is_none));
+    let network = model.network().unwrap();
+    let encoded = game
+        .encode(&observation, &network.payloads(), LearningLimits::default())
+        .unwrap();
+    let (logits, values) = network.predict_values(&encoded).unwrap();
+    for (actual, expected) in logits.iter().zip(expected["logits"].as_array().unwrap()) {
+        close(*actual, expected.as_f64().unwrap());
+    }
+    for (actual, expected) in values.iter().zip(expected["values"].as_array().unwrap()) {
+        close(*actual, expected.as_f64().unwrap());
+    }
+}
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

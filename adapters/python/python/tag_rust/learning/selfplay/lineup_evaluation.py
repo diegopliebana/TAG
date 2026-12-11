@@ -131,7 +131,7 @@ def evaluate_lineup(settings,snapshot,cycle):
         actual = lineup(settings,logical,seat)
         row = {"game_id":logical,"candidate_seat":seat,"game_seed":parameters["seed"],"lineup":actual,
                "moves":0,"status":"failed","outcomes":None}
-        if settings.game in ("loveletter", "thegame"):
+        if settings.game in ("loveletter", "thegame", "hanabi"):
             row["first_player"] = parameters["first_player"]
         if settings.game == "pandemic":
             row["first_player"] = target_first
@@ -162,11 +162,12 @@ def evaluate_lineup(settings,snapshot,cycle):
                                 "infection_rate_index":int(context[3]),"player_deck_count":int(context[4]),
                                 "infection_deck_count":int(context[5]),
                                 "cures":int(sum(context[10:14]))}
-                        if settings.game == "thegame":
+                        if settings.game in ("thegame","hanabi"):
                             scores = state["scores"]
+                            maximum = 25 if settings.game=="hanabi" else 98
                             if (len(scores) != settings.players or len(set(scores)) != 1
-                                or not 0 <= scores[0] <= 98 or scores[0] != int(scores[0])):
-                                raise ValueError("The Game native team scores differ")
+                                or not 0 <= scores[0] <= maximum or scores[0] != int(scores[0])):
+                                raise ValueError("native team scores differ")
                             row["score"] = int(scores[0])
                         if row["status"] == "completed":
                             terminal_rewards(state["outcomes"])
@@ -177,6 +178,10 @@ def evaluate_lineup(settings,snapshot,cycle):
                             if settings.game == "thegame" and (len(set(state["outcomes"])) != 1
                                 or (state["outcomes"][0] == 1) != (row["score"] == 98)):
                                 raise ValueError("The Game native team result/score differ")
+                            if settings.game == "hanabi" and (len(set(state["outcomes"])) != 1
+                                or state["outcomes"][0] not in (1,2,3)
+                                or (state["outcomes"][0] == 1) != (row["score"] == 25)):
+                                raise ValueError("Hanabi native team result/score differ")
                             row["outcomes"] = state["outcomes"]
                             if evaluation.ranking is not None:
                                 row["finishing_positions"] = finishing_positions(state["scores"])
@@ -209,10 +214,10 @@ def evaluate_lineup(settings,snapshot,cycle):
         rows.append(row)
         if row["status"] == "failed":
             break
-    per_seat,combined = summarize(rows,settings.players,evaluation.ranking,team_score=settings.game == "thegame")
+    per_seat,combined = summarize(rows,settings.players,evaluation.ranking,team_score=settings.game in ("thegame","hanabi"))
     return {"enabled":True,"model_identity":snapshot.identity,
         **({"information_access":"privileged-research", "game":settings.game, "players":settings.players,
-            "parameters":json.loads(json.dumps(settings.parameters))} if settings.game in ("loveletter", "thegame", "pandemic") else {}),"master_seed":settings.seed,
+            "parameters":json.loads(json.dumps(settings.parameters))} if settings.game in ("loveletter", "thegame", "pandemic", "hanabi") else {}),"master_seed":settings.seed,
         "seed_derivation_version":2,"root_noise":False,"move_policy":"most_visits",
         "requested_games":evaluation.games,"attempted_games":len(rows),"completed_games":combined["games"],
         "truncated_games":combined["truncated"],"failed_games":combined["failed"],

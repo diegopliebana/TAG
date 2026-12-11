@@ -13,6 +13,7 @@ const startingViews = {
   loveletter: { display: "fit", zoom: 100 },
   sushigo: { display: "scrollable", zoom: 80 },
   thegame: { display: "scrollable", zoom: 100 },
+  hanabi: { display: "fit", zoom: 100 },
   pandemic: { display: "fit", zoom: 100 },
 };
 const historyToggle = document.querySelector("#history-toggle");
@@ -67,6 +68,9 @@ function sizeTable() {
     board.style.removeProperty("--cell");
     return;
   }
+  if (board.querySelector(".hanabi-board")) {
+    board.style.setProperty("--hanabi-scale", display.value === "fit" ? "1" : String(Number(zoom.value) / 100));
+  }
   if (board.querySelector(".pandemic-board")) {
     board.style.setProperty("--pandemic-scale", display.value === "fit" ? "1" : String(Number(zoom.value) / 100));
     board.style.removeProperty("--cell");
@@ -114,7 +118,7 @@ window.addEventListener("tag-game-started", event => {
 });
 function changeZoom() {
   // Keep the same board point at the viewport center while changing its scale.
-  const scaleProperty = board.querySelector(".loveletter-table") ? "--letter-scale" : board.querySelector(".sushigo-board") ? "--sushi-scale" : board.querySelector(".thegame-board") ? "--thegame-scale" : board.querySelector(".pandemic-board") ? "--pandemic-scale" : "--cell";
+  const scaleProperty = board.querySelector(".loveletter-table") ? "--letter-scale" : board.querySelector(".sushigo-board") ? "--sushi-scale" : board.querySelector(".thegame-board") ? "--thegame-scale" : board.querySelector(".hanabi-board") ? "--hanabi-scale" : board.querySelector(".pandemic-board") ? "--pandemic-scale" : "--cell";
   const previousCell = parseFloat(getComputedStyle(board).getPropertyValue(scaleProperty));
   const padding = getComputedStyle(board);
   const centerX = board.scrollLeft + board.clientWidth / 2 - parseFloat(padding.paddingLeft);

@@ -25,6 +25,54 @@ fn random() -> Value {
 }
 
 #[test]
+fn hanabi_mixed_lineups_rotate_and_report_team_score() {
+    for seats in 2..=5 {
+        let mut value = configuration("hanabi", json!({"type":"hanabi_clue_aware"}), random());
+        for seat in 2..seats {
+            value["players"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"name":format!("random-{seat}"),"agent":random()}));
+        }
+        value["games"] = json!(seats);
+        value["max_actions"] = json!(200);
+        let settings = resolve(value).unwrap();
+        let first = run(&settings).unwrap();
+        assert_eq!(first, run(&settings).unwrap());
+        assert!(first.failure.is_none(), "{:?}", first.failure);
+        assert_eq!(first.completed_games, seats);
+        for (index, game) in first.games.iter().enumerate() {
+            assert_eq!(game.seats[0], index);
+            assert!(game.results.iter().all(|result| result == &game.results[0]));
+            let score = game.score.as_ref().unwrap();
+            assert_eq!(score.unit, "firework_points");
+            assert_eq!(score.scope, tag_rust::core::ScoreScope::Team);
+            assert_eq!(score.maximum, Some(25.));
+            assert!((0. ..=25.).contains(&score.values[0]));
+        }
+    }
+}
+
+#[test]
+fn hanabi_sampled_mcts_runs_with_rotated_seats() {
+    let mut value = configuration("hanabi", mcts("ucb1"), json!({"type":"hanabi_clue_aware"}));
+    value["games"] = json!(2);
+    value["max_actions"] = json!(200);
+    let settings = resolve(value).unwrap();
+    let result = run(&settings).unwrap();
+    assert!(result.failure.is_none(), "{:?}", result.failure);
+    assert_eq!(result.completed_games, 2);
+    assert_eq!(result.games[0].seats, [0, 1]);
+    assert_eq!(result.games[1].seats, [1, 0]);
+    assert!(
+        result
+            .games
+            .iter()
+            .all(|game| game.mcts[0].completed_iterations > 0)
+    );
+}
+
+#[test]
 fn the_game_reports_cards_placed_even_when_the_team_loses() {
     let settings = resolve(configuration(
         "thegame",

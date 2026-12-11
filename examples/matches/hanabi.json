@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "game": { "name": "hanabi" },
+  "players": [
+    { "name": "clue-aware", "agent": { "type": "hanabi_clue_aware" } },
+    { "name": "random", "agent": { "type": "random" } }
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 100,
+  "reporting": { "format": "summary" }
+}

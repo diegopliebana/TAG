@@ -5,7 +5,7 @@ the detailed reference.
 
 Self-play uses the current network to guide MCTS for every player in a game.
 After the game finishes, each decision provides two training targets: the search's
-distribution of root visits and the actual terminal outcome for each player.
+distribution of root visits and a declared terminal value for each player.
 PyTorch learns to predict those targets. The updated network then generates the
 next group of games. Evaluation is separate and does not decide model promotion.
 
@@ -16,14 +16,16 @@ training examples and performs gradient updates. MCTS back-propagation updates
 tree statistics; PyTorch's gradient back-propagation updates network parameters.
 
 This workflow supports Tic-Tac-Toe, Connect 4, 2-4-player Can't Stop and
-Love Letter, 2-5-player Sushi Go!, 1-5-player The Game, and 2-4-player Pandemic. Love Letter uses complete-game collection/training; its
+Love Letter, 2-5-player Sushi Go!, 1-5-player The Game, 2-4-player Pandemic,
+and 2-5-player Hanabi. Love Letter uses complete-game collection/training; its
 [game-specific contract](../games/loveletter.md#complete-game-self-play-and-training)
 defines private inputs, rotating starters, shared wins and replay-validated
 checkpoints. [Opponent evaluation](model-evaluation.md) and
 [browser play](../browser/integration.md) are also supported.
 A session trains one game/ruleset and one model
 input/output specification. [Local inference](local-mcts.md) uses compatible
-exports in browser MCTS for these games. Native neural match/tournament
+exports in browser MCTS for the games with registered browser neural support;
+Hanabi browser neural inference is separate future work. Native neural match/tournament
 registration currently supports Tic-Tac-Toe, Connect 4, The Game and Pandemic.
 [Opponent-lineup evaluation](model-evaluation.md) tests frozen models independently.
 
@@ -121,6 +123,11 @@ The [game contract](../games/cantstop.md#python-stochastic-mcts) defines its mod
 Love Letter also uses real complete-game trajectories and absolute-seat vectors,
 including multiple positive shared-win components. Its [opponent evaluation](model-evaluation.md) uses native lineups; the [Love Letter contract](../games/loveletter.md#complete-game-self-play-and-training)
 defines input restrictions and checkpoint replay checks.
+Hanabi uses one acting-seat permitted observation and a full absolute-seat
+vector with the same score-scaled team target in every component. Its target
+is `2 * firework_score / 25 - 1`, separate from the rule result category.
+The [Hanabi contract](../games/hanabi.md#learning-and-python) defines its
+fixed IDs, input arrays and score semantics.
 Pandemic uses one acting-seat permitted observation and a full absolute-seat
 vector whose entries all contain the same team win (+1) or loss (-1). Its
 [game contract](../games/pandemic.md#complete-game-learning) gives the action
@@ -267,7 +274,7 @@ time budgets additionally depend on scheduling and waits.
 
 ### Stochastic self-play seed recipe
 
-Can't Stop, Love Letter, Sushi Go!, The Game and Pandemic select seed derivation version 2. Hash compact UTF-8 JSON with
+Can't Stop, Love Letter, Sushi Go!, The Game, Pandemic and Hanabi select seed derivation version 2. Hash compact UTF-8 JSON with
 `ensure_ascii=True` and separators `(',', ':')`:
 
 `["tag-mcts-stochastic-selfplay-seed",2,master_seed,phase,logical_game_id,ply,purpose]`
@@ -318,15 +325,16 @@ It uses restricted weights-only loading and does not restore pending searches or
 partly played games. `--checkpoint-limit-mib` raises/lowers the CLI reader's
 default 512 MiB ceiling when required; the API accepts `max_bytes`.
 
-Can't Stop, Love Letter, Sushi Go!, The Game and Pandemic use `tag-mcts-selfplay-training/2` with seed-derivation provenance 2
+Can't Stop, Love Letter, Sushi Go!, The Game, Pandemic and Hanabi use `tag-mcts-selfplay-training/2` with seed-derivation provenance 2
 and required per-game seed/seat summaries. Loading checks the format against the
 game's recipe, verifies game/search/noise seeds, checks summaries against the raw
 outcomes, and applies the existing model/buffer/optimizer/RNG validation. Existing
 placement-game version-1 checkpoints and seed recipes retain their semantics.
-Love Letter and Pandemic additionally replay recorded real-game actions and
+Love Letter, Pandemic and Hanabi additionally replay recorded real-game actions and
 compare retained positions with permitted player inputs. Their
 [Love Letter](../games/loveletter.md#completed-cycle-checkpoints-and-information-boundaries)
-and [Pandemic](../games/pandemic.md#complete-game-learning) references describe
+the [Pandemic](../games/pandemic.md#complete-game-learning) and
+[Hanabi](../games/hanabi.md#learning-and-python) references describe
 these game-specific checks and research access markers.
 
 At a saved boundary every game in the cycle has ended, so the next game's chance

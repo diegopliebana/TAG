@@ -10,5 +10,6 @@ Shared algorithms and adapter operations live in the other reference sections.
 - [Sushi Go!](sushigo.md)
 - [The Game](thegame.md)
 - [Pandemic](pandemic.md)
+- [Hanabi](hanabi.md)
 
 [All reference sections](../README.md).

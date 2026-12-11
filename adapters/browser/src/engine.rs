@@ -5,7 +5,7 @@
 use crate::protocol::*;
 use crate::runtime::{Runtime, integer};
 use tag_rust::games::{
-    cantstop::CantStopForwardModel, connect4::Connect4ForwardModel,
+    cantstop::CantStopForwardModel, connect4::Connect4ForwardModel, hanabi::HanabiForwardModel,
     loveletter::LoveLetterForwardModel, pandemic::PandemicForwardModel,
     thegame::TheGameForwardModel, tictactoe::TicTacToeForwardModel,
 };
@@ -17,6 +17,7 @@ pub(crate) enum GameSession {
     Loveletter(Box<Runtime<LoveLetterForwardModel>>),
     Sushigo(Box<crate::joint_runtime::JointRuntime>),
     Thegame(Box<Runtime<TheGameForwardModel>>),
+    Hanabi(Box<Runtime<HanabiForwardModel>>),
     Pandemic(Box<Runtime<PandemicForwardModel>>),
 }
 impl GameSession {
@@ -28,6 +29,10 @@ impl GameSession {
         let header: serde_json::Value = serde_json::from_str(text)
             .map_err(|e| BridgeError::new("invalid_file", e.to_string()))?;
         match header["versions"]["game"].as_str() {
+            Some("hanabi") => {
+                Runtime::import_with_models(text, HanabiForwardModel, controllers, models)
+                    .map(|(r, d, n)| (Self::Hanabi(Box::new(r)), d, n))
+            }
             Some("pandemic") => {
                 Runtime::import_with_models(text, PandemicForwardModel, controllers, models)
                     .map(|(r, d, n)| (Self::Pandemic(Box::new(r)), d, n))
@@ -75,6 +80,7 @@ impl GameSession {
             Self::Loveletter(r) => r.export(scope, cursor, delay),
             Self::Sushigo(r) => r.export(scope, cursor, delay),
             Self::Thegame(r) => r.export(scope, cursor, delay),
+            Self::Hanabi(r) => r.export(scope, cursor, delay),
             Self::Pandemic(r) => r.export(scope, cursor, delay),
         }
     }
@@ -86,6 +92,7 @@ impl GameSession {
             Self::Loveletter(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
             Self::Sushigo(r) => r.file_data(),
             Self::Thegame(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
+            Self::Hanabi(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
             Self::Pandemic(r) => Ok((r.file_display()?, r.view(None)?, r.file_parameters()?)),
         }
     }
@@ -96,6 +103,10 @@ impl GameSession {
         models: &crate::learned::Registry,
     ) -> Result<Self, BridgeError> {
         match game {
+            GameKind::Hanabi => {
+                Runtime::create_with_models(HanabiForwardModel, parameters, controllers, models)
+                    .map(|r| Self::Hanabi(Box::new(r)))
+            }
             GameKind::Pandemic => {
                 Runtime::create_with_models(PandemicForwardModel, parameters, controllers, models)
                     .map(|r| Self::Pandemic(Box::new(r)))
@@ -134,6 +145,7 @@ impl GameSession {
             Self::Loveletter(g) => g.view(None),
             Self::Sushigo(g) => g.view(None),
             Self::Thegame(g) => g.view(None),
+            Self::Hanabi(g) => g.view(None),
             Self::Pandemic(g) => g.view(None),
         }
     }
@@ -149,6 +161,7 @@ impl GameSession {
             Self::Loveletter(g) => g.execute(command, version),
             Self::Sushigo(g) => g.execute(command, version),
             Self::Thegame(g) => g.execute(command, version),
+            Self::Hanabi(g) => g.execute(command, version),
             Self::Pandemic(g) => g.execute(command, version),
         }
     }
@@ -311,6 +324,7 @@ impl BrowserEngine {
                             GameSession::Loveletter(r) => r.predict_model(&model_id, observer)?,
                             GameSession::Sushigo(r) => r.predict_model(&model_id, observer)?,
                             GameSession::Thegame(r) => r.predict_model(&model_id, observer)?,
+                            GameSession::Hanabi(r) => r.predict_model(&model_id, observer)?,
                             GameSession::Pandemic(r) => r.predict_model(&model_id, observer)?,
                         }
                         .to_string(),
@@ -434,6 +448,7 @@ impl GameSession {
             Self::Loveletter(r) => r.models = models.clone(),
             Self::Sushigo(r) => r.update_models(models),
             Self::Thegame(r) => r.models = models.clone(),
+            Self::Hanabi(r) => r.models = models.clone(),
             Self::Pandemic(r) => r.models = models.clone(),
         }
     }

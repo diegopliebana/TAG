@@ -1,5 +1,12 @@
 # Recorded Java Tic-Tac-Toe results
 
+`hanabi-two-model.json` is a deterministic two-seat PyTorch reference network
+exported from the untrained [Hanabi self-play configuration](../../examples/selfplay/hanabi.json)
+with master seed 42. `hanabi-two-predictions.json` records its initial-position
+logits and full player values for game seed 42, observer 0. The native inference
+test compares Rust CPU predictions with these Python outputs. This fixture
+tests format and numeric compatibility, not playing strength.
+
 tictactoe-java.tsv contains 5,478 distinct positions exported on 2026-10-09
 using public TAG commit d65ad79f04992e238663c37c812dc2c5f6ce7ff2. The user
 reported a clean checkout. Java 21.0.12 and Maven 3.9.16 were used with an

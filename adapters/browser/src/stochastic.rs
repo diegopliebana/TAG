@@ -1,6 +1,33 @@
 //! One controller and persistence implementation for sampled-world games.
+pub(crate) fn unsupported_clue_aware<G: tag_rust::core::ForwardModel>(
+    _: &mut tag_rust::core::random::AgentRng,
+    _: &G,
+    _: tag_rust::core::PlayerId,
+    _: &G::Observation,
+    _: &[G::Action],
+) -> Result<usize, tag_rust::inference::ModelError> {
+    Err(tag_rust::inference::ModelError(
+        "clue-aware policy requires Hanabi".into(),
+    ))
+}
+pub(crate) fn register_local<G>(
+    m: &tag_rust::inference::LocalMctsModel,
+    r: &mut tag_rust::search::mcts::EvaluatorRegistry<G>,
+    root: tag_rust::core::PlayerId,
+) -> Result<(), tag_rust::inference::ModelError>
+where
+    G: tag_rust::learning::LearningGame + 'static,
+    G::State: Clone,
+    G::Error: std::fmt::Display,
+{
+    m.register(r, root)
+        .map_err(|e| tag_rust::inference::ModelError(e.to_string()))
+}
 macro_rules! stochastic_controllers {
     ($observation:ty, $action:ty, $heuristic:ty) => {
+        crate::stochastic::stochastic_controllers!($observation, $action, $heuristic, crate::stochastic::unsupported_clue_aware, crate::stochastic::register_local);
+    };
+    ($observation:ty, $action:ty, $heuristic:ty, $clue_aware:path, $register:path) => {
         #[derive(Clone, Debug, PartialEq)]
         pub(crate) struct Snapshot {
             setup: Value,
@@ -37,7 +64,7 @@ macro_rules! stochastic_controllers {
         ) -> Result<tag_rust::search::mcts::EvaluatorRegistry<Game>, ModelError> {
             let mut r = Game::native_evaluators();
             if let Some(m) = local {
-                m.register(&mut r, root).map_err(error)?;
+                $register(m, &mut r, root)?;
             }
             Ok(r)
         }
@@ -80,6 +107,7 @@ macro_rules! stochastic_controllers {
                 match self.saved.setup["kind"].as_str().unwrap_or("") {
                     "first_available" => Ok(0),
                     "random" => Ok(self.rng.index(actions.len()).expect("nonempty")),
+                    "hanabi_clue_aware" => $clue_aware(&mut self.rng, g, actor, o, actions),
                     "sampled_osla" => {
                         let count = self.saved.setup["repetitions_per_action"].as_u64().unwrap() as u32;
                         let mut agent =
@@ -158,7 +186,7 @@ macro_rules! stochastic_controllers {
                 },
                 s => s,
             };
-            if GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic" {
+            if GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic" || GAME_ID == "hanabi" {
                 if let SeatSetup::NeuralMcts { bindings, .. } = &setup {
                     if bindings.value_observers.is_some_and(|v| v != tag_rust::inference::ValuePerspective::DecidingPlayer) {
                         return Err(bridge("hidden card games require deciding-player neural observations"));
@@ -189,7 +217,7 @@ macro_rules! stochastic_controllers {
                 SeatSetup::Mcts { configuration, .. } | SeatSetup::NeuralMcts { configuration, .. } => {
                     let mut settings = Settings::from_json(&configuration.to_string()).map_err(bridge)?;
                     settings.seed = Some(seed);
-                    if (GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic") && settings.value_completion != tag_rust::search::mcts::ValueCompletion::RequireFullVector {
+                    if (GAME_ID == "loveletter" || GAME_ID == "sushigo" || GAME_ID == "thegame" || GAME_ID == "pandemic" || GAME_ID == "hanabi") && settings.value_completion != tag_rust::search::mcts::ValueCompletion::RequireFullVector {
                         return Err(bridge("card games require full absolute-seat value vectors"));
                     }
                     if GAME_ID == "sushigo" && settings.tree_policy != tag_rust::search::mcts::TreePolicy::Ucb1 {
@@ -213,6 +241,7 @@ macro_rules! stochastic_controllers {
                     ..
                 } if (1..=128).contains(repetitions_per_action) => None,
                 SeatSetup::Random { .. } | SeatSetup::FirstAvailable { .. } => None,
+                SeatSetup::HanabiClueAware { .. } if GAME_ID == "hanabi" => None,
                 _ => {
                     return Err(bridge(
                         "stochastic game supports Human, First Available, Random, sampled OSLA (1–128 repetitions), MCTS and Neural MCTS",

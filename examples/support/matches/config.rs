@@ -54,6 +54,7 @@ pub struct PlayerConfig {
 pub enum AgentConfig {
     FirstAvailable {},
     Random {},
+    HanabiClueAware {},
     Osla {
         #[serde(default = "one_repetition")]
         repetitions_per_action: std::num::NonZeroU32,

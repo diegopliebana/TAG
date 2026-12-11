@@ -97,7 +97,7 @@ def validate_example(example,contract,*,max_bytes):
             raise ValueError("invalid recorded observation metadata/action mapping")
     if any(obs.next_player != example.actor for obs in example.observations):
         raise ValueError("example observations disagree about the acting player")
-    if contract.identity.game in ("loveletter", "sushigo", "pandemic"):
+    if contract.identity.game in ("loveletter", "sushigo", "pandemic", "hanabi"):
         if contract.value.players != tuple(range(players)) or "last_private_history" in {
             tensor.name for tensor in contract.tensors
         }:
@@ -111,8 +111,11 @@ def validate_example(example,contract,*,max_bytes):
         or not np.isfinite(policy).all() or (policy < 0).any() or not np.isclose(policy.sum(),1,atol=1e-6)
         or not isinstance(visits,np.ndarray) or visits.dtype != np.int64 or visits.shape != (actions,) or (visits < 0).any()
         or not isinstance(values,np.ndarray) or values.dtype != np.float32 or values.shape != (players,)
-        or not np.isin(values,(-1.,0.,1.)).all()):
+        or (not np.isfinite(values).all() if contract.identity.game=="hanabi" else not np.isin(values,(-1.,0.,1.)).all())):
         raise ValueError("invalid policy, visits or complete terminal reward vector")
+    if contract.identity.game=="hanabi" and (len(set(values.tolist()))!=1 or not -1. <= values[0] <= 1.
+        or not any(values[0]==np.float32(np.float32(2*score)/np.float32(25)-np.float32(1)) for score in range(26))):
+        raise ValueError("Hanabi targets require one shared score-derived terminal value")
     if contract.identity.game in ("loveletter", "sushigo") and (not (values == 1).any() or (values == 0).any()):
         raise ValueError("whole-game targets require winners and win/loss values only")
     if contract.identity.game == "pandemic" and (len(set(values.tolist())) != 1 or values[0] not in (-1.,1.)):

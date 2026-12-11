@@ -3,7 +3,7 @@ use super::{
     Error, EvaluatorSpec, Parameter, Parameters, Result, SimulationContext, ValueCompletion,
 };
 use crate::core::evaluation::Evaluator;
-use crate::core::{ForwardModel, PlayerId, PlayerResult};
+use crate::core::{ForwardModel, PlayerId};
 use std::collections::BTreeMap;
 use std::{future::Future, pin::Pin};
 
@@ -381,13 +381,12 @@ where
     (0..model.player_count(state))
         .map(|player| {
             match model
-                .player_result(state, PlayerId::new(player))
+                .terminal_value(state, PlayerId::new(player))
                 .map_err(|e| Error::Game(e.to_string()))?
             {
-                PlayerResult::Win => Ok(1.0),
-                PlayerResult::Draw => Ok(0.0),
-                PlayerResult::Loss => Ok(-1.0),
-                PlayerResult::Ongoing => Err(Error::Evaluation(
+                Some(value) if value.is_finite() => Ok(value),
+                Some(_) => Err(Error::Evaluation("terminal value must be finite".into())),
+                None => Err(Error::Evaluation(
                     "terminal reward provider requires settled player outcomes".into(),
                 )),
             }
@@ -454,6 +453,10 @@ game_registry!(
 game_registry!(
     crate::games::pandemic::PandemicForwardModel,
     crate::games::pandemic::PandemicHeuristic
+);
+game_registry!(
+    crate::games::hanabi::HanabiForwardModel,
+    crate::games::hanabi::HanabiHeuristic
 );
 
 // Love Letter returns every player's value from their own sampled observation.

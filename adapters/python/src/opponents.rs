@@ -12,6 +12,7 @@ use tag_rust::{
     core::{ForwardModel, PlayerId, checkpoint::Checkpoint, random::AgentRngSnapshot},
     games::{
         cantstop::{CantStopForwardModel, CantStopProgress},
+        hanabi::{HanabiForwardModel, HanabiHeuristic},
         loveletter::{LoveLetterForwardModel, LoveLetterHeuristic},
         pandemic::{PandemicForwardModel, PandemicHeuristic},
         sushigo::{SushiGoForwardModel, SushiGoHeuristic},
@@ -420,6 +421,16 @@ backend!(
         json!({"actor":actor,"action_id":id})
     }
 );
+backend!(
+    hanabi,
+    Hanabi,
+    HanabiForwardModel,
+    HanabiHeuristic,
+    (),
+    |_game: &crate::engine::Game<HanabiForwardModel>, actor: usize, id: usize| {
+        json!({"actor":actor,"action_id":id})
+    }
+);
 
 enum Backend {
     CantStop(cantstop::NativeOpponents),
@@ -427,6 +438,7 @@ enum Backend {
     SushiGo(sushigo::NativeOpponents),
     TheGame(thegame::NativeOpponents),
     Pandemic(pandemic::NativeOpponents),
+    Hanabi(hanabi::NativeOpponents),
 }
 /// Persistent native opponents, bound to a single live game and its position.
 #[pyclass(module = "tag_rust._engine")]
@@ -441,6 +453,7 @@ macro_rules! dispatch {
             Backend::SushiGo(runtime) => runtime.$method($($arg),*),
             Backend::TheGame(runtime) => runtime.$method($($arg),*),
             Backend::Pandemic(runtime) => runtime.$method($($arg),*),
+            Backend::Hanabi(runtime) => runtime.$method($($arg),*),
         }
     };
 }
@@ -474,6 +487,12 @@ impl NativeOpponents {
                 agents_json,
             )?),
             Engine::Pandemic(_) => Backend::Pandemic(pandemic::NativeOpponents::new(
+                py,
+                game,
+                candidate,
+                agents_json,
+            )?),
+            Engine::Hanabi(_) => Backend::Hanabi(hanabi::NativeOpponents::new(
                 py,
                 game,
                 candidate,
@@ -513,6 +532,7 @@ impl NativeOpponents {
             Backend::SushiGo(runtime) => runtime.state(py, game),
             Backend::TheGame(runtime) => runtime.state(py, game),
             Backend::Pandemic(runtime) => runtime.state(py, game),
+            Backend::Hanabi(runtime) => runtime.state(py, game),
         }
     }
 }
