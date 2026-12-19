@@ -85,10 +85,15 @@ where
             evaluator.as_ref().map(|e| e.checkpoint()).transpose()
         };
         Ok(MctsSnapshot {
-            algorithm_version: if self.settings.structured_actions {
-                2
-            } else {
-                1
+            algorithm_version: match (
+                self.settings.search_mode,
+                self.settings.information_set_observers,
+                self.settings.structured_actions,
+            ) {
+                (SearchMode::InformationSet, InformationSetObservers::Multiple, _) => 4,
+                (SearchMode::InformationSet, _, _) => 3,
+                (_, _, true) => 2,
+                (_, _, false) => 1,
             },
             settings: self.settings.clone(),
             rng: self.rng.snapshot(),
@@ -110,8 +115,12 @@ where
     /// # Errors
     /// Unsupported versions, inconsistent seed/slots, or evaluator restoration failures.
     pub fn from_snapshot(snapshot: &MctsSnapshot, registry: &EvaluatorRegistry<F>) -> Result<Self> {
-        if !matches!(snapshot.algorithm_version, 1 | 2)
+        if !matches!(snapshot.algorithm_version, 1..=4)
             || snapshot.settings.structured_actions != (snapshot.algorithm_version == 2)
+            || (snapshot.settings.search_mode == SearchMode::InformationSet)
+                != matches!(snapshot.algorithm_version, 3 | 4)
+            || (snapshot.settings.information_set_observers == InformationSetObservers::Multiple)
+                != (snapshot.algorithm_version == 4)
             || snapshot.settings.seed != Some(snapshot.rng.initial_seed)
             || snapshot.settings.seed != Some(snapshot.simulation_rng.generator.initial_seed)
         {

@@ -88,6 +88,13 @@ The Game tournament rankings include mean cards placed and support
 tournament setup supports Random, First Available and native MCTS agents for
 The Game. Python can calculate native or neural MCTS moves; local neural MCTS
 is not registered in the native match CLI.
+The [single-observer IS-MCTS match example](../../../examples/matches/thegame-information-set.json)
+uses complete actions and groups unrevealed teammate message contents into one
+tree move.
+The [multiple-observer example](../../../examples/matches/thegame-multiple-observer.json)
+selects a teammate's message in their own tree while projecting its hidden
+content into the other observer's tree.
+Its values still depend on the approximate hidden-card and message sampler.
 
 ## Numeric observations and search values
 

@@ -41,7 +41,7 @@ required-features = ["replay"]
 [workspace]
 members = [".", "adapters/browser"]
 # Build/link the Python adapter separately using its own manifest and lock file.
-exclude = ["adapters/python"]
+exclude = ["adapters/python", "experiments/cooperative-adviser"]
 default-members = ["."]
 resolver = "3"
 

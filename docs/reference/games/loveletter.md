@@ -244,11 +244,21 @@ sample per iteration, the current action-history tree and full player-value
 vectors. Neither agent receives the actual hidden state. Each player's heuristic
 component uses that player's observation in the sampled successor.
 
-These are approximate planning agents. Simulated choices may exploit a
-hypothetical hand the real player would not know, and one action-history tree can
-combine incompatible hidden situations. This can bias decisions even without
-actual-information leakage. The sampler makes no claim of information-set search, optimal
-strategy or improved playing strength. IS-MCTS is not implemented.
+These are approximate planning agents. In the existing open-loop MCTS, simulated
+choices may exploit a hypothetical hand the real player would not know, and one
+action-history tree can combine incompatible hidden situations. This can bias
+decisions even without actual-information leakage. The sampler does not define
+an information-set search algorithm, a calibrated posterior or an optimal
+strategy. Single- and multiple-observer IS-MCTS are available; the
+single-observer [rotated native match example](../../../examples/matches/loveletter-information-set.json)
+selects the former. The multiple mode is described in the
+[MCTS reference](../agents/mcts-api.md#multiple-observer-information-set-trees).
+Each tree compares its observer's complete permitted observation, including
+retained private experiences. Played cards, targets and Guard guesses
+are public, so concrete actions retain their identities as tree moves. The
+sampler's previous-round memory limit for other simulated players and its
+nonuniform first-feasible distribution still apply. These small runs establish
+execution, not stronger play.
 
 ## Native experiment capabilities and limits
 

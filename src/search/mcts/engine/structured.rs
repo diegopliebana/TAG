@@ -315,6 +315,7 @@ where
                     action: chosen.clone(),
                     child,
                     visits: 0,
+                    availability: 0,
                     value_sums: vec![0.0; players],
                 });
                 *edge_count = edge_count.checked_add(1).ok_or(Error::Overflow)?;

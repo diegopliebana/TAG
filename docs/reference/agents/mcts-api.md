@@ -26,6 +26,55 @@ values for every player without assuming a two-player zero-sum game.
 The [parameter reference](mcts-configuration.md) owns every setting,
 allowed value and default.
 
+## Single-observer information-set tree
+
+Configuration version 2 selects `search_mode: "information_set"` and
+`information_set_observers: "single"`. Each iteration samples a world from
+the searching player's permitted observation. Every simulated actor selects
+through the same tree while their decision is represented there. UCB1 uses
+the acting player's value and counts the completed visits on which a move was
+available. After expanding a new move, the remainder uses the configured random
+rollout policy. Concrete actions indistinguishable to the searching player share
+one tree move; the search samples a compatible concrete action in that world.
+The next permitted observation selects the continuation: equal views share a
+child; different visible results get different children. An unrevealed
+teammate choice cannot appear as a distinct tree key.
+
+This mode currently requires UCB1, random expansion and rollouts, and no
+progressive action bias. This keeps action selection from using a sampled
+hidden fact as if the searching player knew it. A selected real move comes from
+the root's offered list. Version-1 open-loop configurations and checkpoints
+retain their behavior; the new mode uses checkpoint algorithm version 3.
+
+Hanabi, The Game, Pandemic and Love Letter compare their permitted observations exactly,
+including their existing retained-knowledge fields. Other simulation games
+conservatively keep continuation nodes separate until they supply an audited
+observation comparison. IS-MCTS uses the information supplied by the game's
+observation; it does not reconstruct a separate event log. A game must include
+rule-defined retained knowledge in that observation, or give the agent an
+explicit memory model, when past events still matter to its decisions.
+Sampler assumptions and playing strength need separate validation.
+
+## Multiple-observer information-set trees
+
+Set `information_set_observers: "multiple"` with schema version 2. Each
+iteration still samples one world from the searching player's observation, but
+keeps a tree for every player. The acting player's tree selects the concrete
+action with UCB1 and that player's value component. The action advances every
+tree under the move identity visible to that tree's observer. A player's tree
+therefore groups hidden opponent actions while the opponent's own tree keeps
+their distinct choices. Each continuation branches on its observer's permitted
+observation, and all visited trees receive the outcome and action-availability
+updates. Random rollout begins after expansion in the acting player's tree.
+
+The root decision is selected from the searching player's tree and real offered
+actions. The [The Game example](../../../examples/matches/thegame-multiple-observer.json)
+runs the mode in the native match runner. This implements the sequential
+MO-ISMCTS procedure of [Cowling, Powley and Whitehouse (2012)](https://eprints.whiterose.ac.uk/id/eprint/75048/1/CowlingPowleyWhitehouse2012.pdf),
+Section IV-G and Appendix C. Joint decisions remain outside information-set
+search. The mode uses the games' current sampler and retained-knowledge
+contracts; it does not calibrate beliefs or establish stronger play.
+
 ## Simultaneous search
 
 When several players choose from one state, each open-loop tree edge stores

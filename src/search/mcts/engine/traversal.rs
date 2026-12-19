@@ -14,9 +14,9 @@ where
     pub(super) async fn iteration(
         &mut self,
         simulation: &mut F::State,
-        tree: &mut [Node<F::Action>],
-        path: &mut Vec<PathEntry>,
-        expansion: &mut Option<PendingExpansion<F::Action>>,
+        tree: &mut Vec<Node<F::Action>>,
+        trace: &mut IterationTrace<F::Action>,
+        observer_tree: &mut ObserverTree<F::Observation>,
         edge_count: usize,
         context: &mut SimulationContext<'_, F>,
     ) -> Result<Vec<f64>> {
@@ -38,17 +38,64 @@ where
             {
                 return self.evaluate(simulation, context).await;
             }
+            if self.settings.search_mode == SearchMode::InformationSet && node != 0 {
+                let observed = context
+                    .model()
+                    .observe(simulation, observer_tree.observer)
+                    .map_err(|e| Error::Game(e.to_string()))?;
+                node = observer_tree.route(
+                    tree,
+                    node,
+                    observed,
+                    self.settings.limits.max_nodes,
+                    |first, second| context.model().same_search_observation(first, second),
+                )?;
+            }
             let actions = context
                 .model()
                 .available_actions(simulation, actor)
                 .map_err(|e| Error::Game(e.to_string()))?;
             validate_actions(&actions, self.settings.limits.max_actions_per_decision)?;
+            // In SO-ISMCTS + POM, several legal concrete actions may be the
+            // same move from the root player's point of view. Select one tree
+            // edge for that move, then sample a compatible concrete action.
+            let mut moves: Vec<F::Action> = Vec::new();
+            let mut compatible: Vec<Vec<usize>> = Vec::new();
+            for (index, action) in actions.iter().enumerate() {
+                let key = if self.settings.search_mode == SearchMode::InformationSet {
+                    context.model().search_move_key(
+                        simulation,
+                        observer_tree.observer,
+                        actor,
+                        action,
+                    )
+                } else {
+                    action.clone()
+                };
+                if let Some(position) = moves.iter().position(|existing| existing == &key) {
+                    compatible[position].push(index);
+                } else {
+                    moves.push(key);
+                    compatible.push(vec![index]);
+                }
+            }
             let record = tree[node].decisions.entry(actor.index()).or_default();
-            let unvisited: Vec<_> = actions
+            if self.settings.search_mode == SearchMode::InformationSet {
+                let edges = record
+                    .edges
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, edge)| moves.contains(&edge.action).then_some(index))
+                    .collect();
+                trace
+                    .availability
+                    .push(AvailabilityEntry { node, actor, edges });
+            }
+            let unvisited: Vec<_> = moves
                 .iter()
                 .enumerate()
-                .filter_map(|(index, action)| {
-                    (!record.edges.iter().any(|edge| edge.action == *action)).then_some(index)
+                .filter_map(|(index, key)| {
+                    (!record.edges.iter().any(|edge| edge.action == *key)).then_some(index)
                 })
                 .collect();
             if !unvisited.is_empty() {
@@ -71,11 +118,15 @@ where
                         .index(unvisited.len())
                         .expect("nonempty unvisited actions")]
                 };
-                context.apply(simulation, actor, &actions[index])?;
-                *expansion = Some(PendingExpansion {
+                let concrete = compatible[index][self
+                    .rng
+                    .index(compatible[index].len())
+                    .expect("nonempty compatible actions")];
+                context.apply(simulation, actor, &actions[concrete])?;
+                trace.expansion = Some(PendingExpansion {
                     node,
                     actor,
-                    action: actions[index].clone(),
+                    action: moves[index].clone(),
                 });
                 depth = depth.checked_add(1).ok_or(Error::Overflow)?;
                 if self.settings.tree_depth.is_some_and(|limit| depth >= limit) {
@@ -108,7 +159,7 @@ where
                     }
                 }
             } else {
-                vec![0.0; actions.len()]
+                vec![0.0; moves.len()]
             };
             let heuristics = match self.evaluators.bias.as_mut() {
                 Some(evaluator) => {
@@ -116,19 +167,23 @@ where
                 }
                 None => vec![0.0; actions.len()],
             };
-            let mut scores = Vec::with_capacity(actions.len());
+            let mut scores = Vec::with_capacity(moves.len());
             // Each decision maker uses its own value component. This also works
             // when the same player receives consecutive decisions.
-            for (index, action) in actions.iter().enumerate() {
+            for (index, key) in moves.iter().enumerate() {
                 let edge = record
                     .edges
                     .iter()
-                    .find(|edge| edge.action == *action)
+                    .find(|edge| edge.action == *key)
                     .expect("all legal actions visited");
                 scores.push(selection::tree_score(
                     self.settings.tree_policy,
                     self.settings.exploration_constant,
-                    record.visits,
+                    if self.settings.search_mode == SearchMode::InformationSet {
+                        edge.availability
+                    } else {
+                        record.visits
+                    },
                     edge.visits,
                     edge.value_sums[actor.index()] / edge.visits as f64,
                     preferences[index],
@@ -143,10 +198,14 @@ where
             let edge_index = record
                 .edges
                 .iter()
-                .position(|edge| edge.action == actions[index])
+                .position(|edge| edge.action == moves[index])
                 .expect("selected edge exists");
-            context.apply(simulation, actor, &actions[index])?;
-            path.push(PathEntry {
+            let concrete = compatible[index][self
+                .rng
+                .index(compatible[index].len())
+                .expect("nonempty compatible actions")];
+            context.apply(simulation, actor, &actions[concrete])?;
+            trace.path.push(PathEntry {
                 node,
                 actor,
                 edge: edge_index,
@@ -184,30 +243,40 @@ where
                 .available_actions(simulation, actor)
                 .map_err(|e| Error::Game(e.to_string()))?;
             validate_actions(&actions, self.settings.limits.max_actions_per_decision)?;
-            let index = match self.evaluators.rollout.as_mut() {
-                None => self
-                    .rng
-                    .index(actions.len())
-                    .expect("nonempty legal actions"),
-                Some(evaluator) => {
-                    let scores =
-                        action_scores(evaluator.as_mut(), simulation, actor, &actions, context)
-                            .await?;
-                    match self.settings.rollout.policy {
-                        RolloutPolicy::Greedy => selection::best(&scores, &mut self.rng)?,
-                        RolloutPolicy::Softmax => selection::sample(
-                            &selection::softmax(
-                                &scores,
-                                self.settings.rollout.temperature.unwrap_or(1.0),
-                            )?,
-                            &mut self.rng,
-                        )?,
-                        RolloutPolicy::Random => unreachable!("validated rollout settings"),
-                    }
-                }
-            };
+            let index = self
+                .simulated_action(simulation, actor, &actions, context)
+                .await?;
             context.apply(simulation, actor, &actions[index])?;
             actions_taken = actions_taken.checked_add(1).ok_or(Error::Overflow)?;
+        }
+    }
+    async fn simulated_action(
+        &mut self,
+        simulation: &F::State,
+        actor: PlayerId,
+        actions: &[F::Action],
+        context: &mut SimulationContext<'_, F>,
+    ) -> Result<usize> {
+        match self.evaluators.rollout.as_mut() {
+            None => self
+                .rng
+                .index(actions.len())
+                .ok_or_else(|| Error::Invalid("empty simulated action list".into())),
+            Some(evaluator) => {
+                let scores =
+                    action_scores(evaluator.as_mut(), simulation, actor, actions, context).await?;
+                match self.settings.rollout.policy {
+                    RolloutPolicy::Greedy => selection::best(&scores, &mut self.rng),
+                    RolloutPolicy::Softmax => selection::sample(
+                        &selection::softmax(
+                            &scores,
+                            self.settings.rollout.temperature.unwrap_or(1.0),
+                        )?,
+                        &mut self.rng,
+                    ),
+                    RolloutPolicy::Random => unreachable!("validated rollout settings"),
+                }
+            }
         }
     }
     pub(super) async fn evaluate(

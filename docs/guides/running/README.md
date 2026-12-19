@@ -7,6 +7,8 @@ The same Rust rules support native experiments, Python scripts and the browser.
 |---|---|
 | Interactive play, review, branches and saves | [Browser](browser.md) |
 | Compare one configured lineup | [Matches](matches.md) |
+| Deliver static advice in a native cooperative experiment | [Cooperative adviser](cooperative-adviser.md) |
+| Install and test a local adviser model on Windows | [Local adviser model](local-adviser-model-windows.md) |
 | Compare an agent pool across configurations | [Tournaments](tournaments.md) |
 | Supply external values while Rust runs, or group independent games | [External evaluation](external-evaluation.md) |
 | Create/control games and inspect observations in a script | [Game operations from Python](game-operations-from-python.md) |

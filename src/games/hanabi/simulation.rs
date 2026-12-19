@@ -29,6 +29,10 @@ fn assign(slots: &[Knowledge], pool: &mut Vec<Card>, assigned: &mut Vec<Card>) -
 }
 
 impl SimulationModel for HanabiForwardModel {
+    fn same_search_observation(&self, first: &Observation, second: &Observation) -> bool {
+        first == second
+    }
+
     fn simulation_fork(
         &self,
         view: &Observation,

@@ -1,4 +1,4 @@
-//! Open-loop Monte Carlo tree search with native or resumable external evaluation.
+//! Sampled-world Monte Carlo tree search with native or resumable external evaluation.
 //!
 //! Every iteration reconstructs a simulation from a permitted root snapshot.
 //! Completed returns contain one component per player. Tree traversal and rollouts

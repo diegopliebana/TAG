@@ -3,6 +3,24 @@ use super::*;
 use crate::core::cards;
 
 impl SimulationModel for PandemicForwardModel {
+    fn search_move_key(
+        &self,
+        _state: &State,
+        observer: PlayerId,
+        actor: PlayerId,
+        action: &Action,
+    ) -> Action {
+        if actor != observer && matches!(action, Action::ForecastChoose { .. }) {
+            Action::ForecastChoose { index: 0 }
+        } else {
+            action.clone()
+        }
+    }
+
+    fn same_search_observation(&self, first: &Observation, second: &Observation) -> bool {
+        first == second
+    }
+
     fn simulation_fork(
         &self,
         observation: &Observation,
@@ -259,6 +277,28 @@ mod tests {
     use crate::core::checkpoint::Checkpoint;
 
     #[test]
+    fn forecast_move_key_hides_private_choice_from_other_seats() {
+        let model = PandemicForwardModel;
+        let state = model
+            .init_state(
+                &Parameters {
+                    seed: 19,
+                    hands: HandVisibility::Closed,
+                    fixed_roles: None,
+                },
+                2,
+            )
+            .unwrap();
+        let owner = PlayerId::new(0);
+        let other = PlayerId::new(1);
+        let first = Action::ForecastChoose { index: 0 };
+        let second = Action::ForecastChoose { index: 1 };
+        assert_eq!(model.search_move_key(&state, other, owner, &first), first);
+        assert_eq!(model.search_move_key(&state, other, owner, &second), first);
+        assert_eq!(model.search_move_key(&state, owner, owner, &second), second);
+    }
+
+    #[test]
     fn sampled_world_preserves_permitted_view_and_search_seed_is_independent() {
         let model = PandemicForwardModel;
         for visibility in [HandVisibility::Open, HandVisibility::Closed] {
@@ -335,6 +375,65 @@ mod tests {
             .unwrap();
         assert_eq!(a.selected_index, b.selected_index);
         assert_eq!(a.counters, b.counters);
+    }
+
+    #[test]
+    fn information_set_search_handles_open_and_closed_hands() {
+        use crate::search::mcts::{
+            Budgets, InformationSetObservers, MctsAgent, NativeEvaluators, SearchMode, Settings,
+        };
+        let model = PandemicForwardModel;
+        let registry = PandemicForwardModel::native_evaluators();
+        for hands in [HandVisibility::Open, HandVisibility::Closed] {
+            let mut state = model
+                .init_state(
+                    &Parameters {
+                        seed: 19,
+                        hands,
+                        fixed_roles: None,
+                    },
+                    2,
+                )
+                .unwrap();
+            for _ in 0..2 {
+                let Decision::Player(actor) = model.next_player(&state) else {
+                    panic!("expected a conversation decision")
+                };
+                let actions = model.available_actions(&state, actor).unwrap();
+                model.next(&mut state, actor, &actions[0]).unwrap();
+            }
+            let Decision::Player(actor) = model.next_player(&state) else {
+                panic!("expected a main decision")
+            };
+            let view = model.observe(&state, actor).unwrap();
+            let actions = model.offered_actions(&view);
+            assert!(actions.len() > 1);
+            for observers in [
+                InformationSetObservers::Single,
+                InformationSetObservers::Multiple,
+            ] {
+                let settings = Settings {
+                    schema_version: 2,
+                    seed: Some(77),
+                    search_mode: SearchMode::InformationSet,
+                    information_set_observers: observers,
+                    budgets: Budgets {
+                        iterations: Some(8),
+                        time_ms: None,
+                        forward_model_calls: None,
+                    },
+                    rollout_length: Some(2),
+                    ..Default::default()
+                };
+                let mut first = MctsAgent::new(settings.clone(), &registry).unwrap();
+                let mut repeat = MctsAgent::new(settings, &registry).unwrap();
+                let a = first.search(&model, actor, &view, &actions).unwrap();
+                let b = repeat.search(&model, actor, &view, &actions).unwrap();
+                assert_eq!(a.selected_index, b.selected_index);
+                assert_eq!(a.root_actions, b.root_actions);
+                assert!(a.counters.completed_iterations > 0);
+            }
+        }
     }
 
     #[test]

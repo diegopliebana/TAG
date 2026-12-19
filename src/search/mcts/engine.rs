@@ -1,10 +1,14 @@
 //! The search loop runs MCTS iterations and back-propagates their player values.
 mod joint;
+mod multiple;
 mod setup;
 mod traversal;
 use super::budgets::increment;
 use super::selection;
-use super::tree::{Edge, Node, PathEntry, PendingExpansion, PlayerStatistics};
+use super::tree::{
+    AvailabilityEntry, Edge, IterationTrace, Node, ObservationBranch, ObserverTree, PathEntry,
+    PendingExpansion, PlayerStatistics,
+};
 use super::*;
 use crate::agents::Agent;
 use crate::core::checkpoint::Checkpoint;
@@ -233,6 +237,11 @@ where
             });
         }
         if root_seats.len() > 1 {
+            if effective.search_mode == SearchMode::InformationSet {
+                return Err(Error::Invalid(
+                    "information-set MCTS does not support joint decisions".into(),
+                ));
+            }
             if !model.joint_actions_public_after(&root) {
                 return Err(Error::Invalid(
                     "joint-action tree requires choices to be public before the next decision"
@@ -264,7 +273,26 @@ where
                 )
                 .await;
         }
+        if effective.search_mode == SearchMode::InformationSet
+            && effective.information_set_observers == InformationSetObservers::Multiple
+        {
+            return self
+                .search_multiple_impl(
+                    actor,
+                    observation,
+                    actions,
+                    players,
+                    effective,
+                    context,
+                    cooperative,
+                )
+                .await;
+        }
         let mut tree = vec![Node::default()];
+        let mut observer_tree = ObserverTree {
+            observer: actor,
+            branches: Vec::<ObservationBranch<F::Observation>>::new(),
+        };
         let mut edge_count = 0usize;
         let mut forced_stop = None;
 
@@ -274,14 +302,15 @@ where
                 Err(Error::BudgetExhausted) => break,
                 Err(error) => return Err(error),
             };
-            let mut path = Vec::new();
-            let mut expansion = None;
+            let mut trace = IterationTrace::default();
+            let nodes_before = tree.len();
+            let branches_before = observer_tree.branches.len();
             let iteration = self
                 .iteration(
                     &mut simulation,
                     &mut tree,
-                    &mut path,
-                    &mut expansion,
+                    &mut trace,
+                    &mut observer_tree,
                     edge_count,
                     &mut context,
                 )
@@ -292,20 +321,32 @@ where
                     forced_stop = Some(StopReason::Resources);
                     match self.evaluate(&simulation, &mut context).await {
                         Ok(values) => values,
-                        Err(Error::BudgetExhausted) => break,
+                        Err(Error::BudgetExhausted) => {
+                            tree.truncate(nodes_before);
+                            observer_tree.branches.truncate(branches_before);
+                            break;
+                        }
                         Err(error) => return Err(error),
                     }
                 }
                 Err(Error::BudgetExhausted) => {
                     match context.check_interrupt() {
-                        Err(Error::BudgetExhausted) => break,
+                        Err(Error::BudgetExhausted) => {
+                            tree.truncate(nodes_before);
+                            observer_tree.branches.truncate(branches_before);
+                            break;
+                        }
                         Err(error) => return Err(error),
                         Ok(()) => {}
                     }
                     forced_stop = Some(StopReason::ForwardModel);
                     match self.evaluate(&simulation, &mut context).await {
                         Ok(values) => values,
-                        Err(Error::BudgetExhausted) => break,
+                        Err(Error::BudgetExhausted) => {
+                            tree.truncate(nodes_before);
+                            observer_tree.branches.truncate(branches_before);
+                            break;
+                        }
                         Err(error) => return Err(error),
                     }
                 }
@@ -313,12 +354,16 @@ where
             };
             match context.check_interrupt() {
                 Ok(()) => {}
-                Err(Error::BudgetExhausted) => break,
+                Err(Error::BudgetExhausted) => {
+                    tree.truncate(nodes_before);
+                    observer_tree.branches.truncate(branches_before);
+                    break;
+                }
                 Err(error) => return Err(error),
             }
             // Only completed evaluations insert their new edge. Timed-out work
             // cannot change visit counts or final move selection.
-            if let Some(expansion) = expansion {
+            if let Some(expansion) = trace.expansion {
                 let child = tree.len();
                 tree.push(Node::default());
                 let record = tree[expansion.node]
@@ -330,16 +375,23 @@ where
                     action: expansion.action,
                     child,
                     visits: 0,
+                    availability: u64::from(effective.search_mode == SearchMode::InformationSet),
                     value_sums: vec![0.0; players],
                 });
-                path.push(PathEntry {
+                trace.path.push(PathEntry {
                     node: expansion.node,
                     actor: expansion.actor,
                     edge,
                 });
                 edge_count = edge_count.checked_add(1).ok_or(Error::Overflow)?;
             }
-            backpropagate(&mut tree, &path, &values)?;
+            if effective.search_mode == SearchMode::InformationSet {
+                validate_availability(&tree, &trace.availability)?;
+            }
+            backpropagate(&mut tree, &trace.path, &values)?;
+            if effective.search_mode == SearchMode::InformationSet {
+                commit_availability(&mut tree, &trace.availability)?;
+            }
             increment(&mut context.counters.completed_iterations)?;
             if cooperative {
                 YieldIteration(false).await;
@@ -405,6 +457,99 @@ where
             effective_settings: effective,
         };
         Ok(report)
+    }
+}
+
+fn validate_availability<A>(tree: &[Node<A>], entries: &[AvailabilityEntry]) -> Result<()> {
+    for entry in entries {
+        let record = &tree[entry.node].decisions[&entry.actor.index()];
+        for &edge in &entry.edges {
+            record.edges[edge]
+                .availability
+                .checked_add(1)
+                .ok_or(Error::Overflow)?;
+        }
+    }
+    Ok(())
+}
+
+fn commit_availability<A>(tree: &mut [Node<A>], entries: &[AvailabilityEntry]) -> Result<()> {
+    validate_availability(tree, entries)?;
+    for entry in entries {
+        let record = tree[entry.node]
+            .decisions
+            .get_mut(&entry.actor.index())
+            .expect("validated decision exists");
+        for &edge in &entry.edges {
+            record.edges[edge].availability += 1;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod information_set_tests {
+    use super::*;
+
+    #[test]
+    fn availability_counts_only_offered_edges_after_completed_iteration() {
+        let actor = PlayerId::new(0);
+        let mut tree = vec![Node::<u8>::default()];
+        let record = tree[0].decisions.entry(0).or_default();
+        for action in [10, 11] {
+            record.edges.push(Edge {
+                action,
+                child: 0,
+                visits: 1,
+                availability: 1,
+                value_sums: vec![0.0],
+            });
+        }
+        commit_availability(
+            &mut tree,
+            &[AvailabilityEntry {
+                node: 0,
+                actor,
+                edges: vec![0],
+            }],
+        )
+        .unwrap();
+        let edges = &tree[0].decisions[&0].edges;
+        assert_eq!((edges[0].availability, edges[1].availability), (2, 1));
+        assert_eq!((edges[0].visits, edges[1].visits), (1, 1));
+        tree[0].decisions.get_mut(&0).unwrap().edges[1].availability = u64::MAX;
+        assert_eq!(
+            commit_availability(
+                &mut tree,
+                &[AvailabilityEntry {
+                    node: 0,
+                    actor,
+                    edges: vec![0, 1],
+                }]
+            ),
+            Err(Error::Overflow)
+        );
+        assert_eq!(tree[0].decisions[&0].edges[0].availability, 2);
+    }
+
+    #[test]
+    fn observer_routing_merges_equal_views_and_separates_visible_outcomes() {
+        let mut tree = vec![Node::<u8>::default(), Node::default()];
+        let mut observer_tree = ObserverTree {
+            observer: PlayerId::new(0),
+            branches: Vec::<ObservationBranch<u8>>::new(),
+        };
+        let same = |first: &u8, second: &u8| first == second;
+        assert_eq!(observer_tree.route(&mut tree, 1, 7, 3, same), Ok(1));
+        assert_eq!(observer_tree.route(&mut tree, 1, 7, 3, same), Ok(1));
+        assert_eq!(observer_tree.route(&mut tree, 1, 8, 3, same), Ok(2));
+        assert_eq!(observer_tree.route(&mut tree, 1, 8, 3, same), Ok(2));
+        assert_eq!(
+            observer_tree.route(&mut tree, 1, 9, 3, same),
+            Err(Error::ResourceLimit)
+        );
+        assert_eq!(tree.len(), 3);
+        assert_eq!(observer_tree.branches.len(), 2);
     }
 }
 

@@ -88,6 +88,10 @@ permitted observation and separate seed stream. Known cards, the Forecast
 owner's arranged cards, retained known top order, public removals and announced
 One Quiet Night target are preserved. The sampler uses a uniform unseen-card
 shuffle; it does not condition on initial Epidemic pile strata.
+The [single-observer IS-MCTS match example](../../../examples/matches/pandemic-information-set.json)
+uses Closed hands; the same tree mode also runs with Open hands. The tree
+searches teammate decisions and groups their private Forecast choices into
+one move until the outcome is visible to the searching player.
 
 `LearningGame` provides fixed indexed policy IDs for 2–4 seats, with a
 sparse legal mask. `cities`, `players`, `hands`, `infection_cards`,

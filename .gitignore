@@ -16,3 +16,4 @@ __pycache__/
 /adapters/python/python/tag_rust/*.pdb
 /adapters/python/python/tag_rust/*.so
 /adapters/python/target/
+/experiments/cooperative-adviser/target/

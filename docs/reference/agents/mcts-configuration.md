@@ -25,9 +25,10 @@ These are the accepted JSON names. Effective settings can be exported with Setti
 
 | Field | Values and meaning |
 |---|---|
-| `schema_version` | Required `1`; identifies the configuration format. |
+| `schema_version` | Required `1` for the established open-loop recipe or `2` for information-set search. |
 | `seed` | Explicit unsigned integer, or `null`/omitted for automatic seeding at agent creation. Expose and record the resolved integer. Checkpoints also retain current RNG progress. |
-| `search_mode` | `open_loop` is the selected default. Each iteration reconstructs a simulation from the root and applies tree actions. Version 1 rejects other modes. |
+| `search_mode` | `open_loop` is the version-1 default. `information_set` in version 2 samples from the searching player's permitted observation and searches information-set trees. |
+| `information_set_observers` | `single` uses one tree with the root player's view and checkpoint algorithm version 3. `multiple` uses one tree per player, selecting in the acting player's tree and projecting each move into every tree; checkpoint algorithm version 4. Both require UCB1, random expansion/rollout and no progressive bias. |
 | `structured_actions` | Boolean, default `false`. `true` visits legal action components as tree nodes and saves algorithm version 2; existing complete-action checkpoints retain version 1. |
 | `joint_opponent_policy` | `uniform_random` (default) or `first_available` for simulated other players in a simultaneous decision. Each uses that simulated player's observation. |
 | `tree_policy` | `ucb1` or `puct`. |
@@ -155,9 +156,10 @@ compatibility through the Python search API. For browser/file registration, see 
 
 | Setting | Default/validation |
 |---|---|
-| schema_version | Required; exactly 1. Reject unknown fields. |
+| schema_version | Required; 1 for open_loop or 2 for information_set. Reject unknown fields. |
 | seed | Omitted/null means automatic platform seeding; explicit u64 retained. |
-| search_mode | open_loop; reject unsupported alternatives in version 1. |
+| search_mode | open_loop in version 1; information_set in version 2. |
+| information_set_observers | single or multiple for schema-2 information-set search. |
 | joint_opponent_policy | uniform_random; first_available is also supported for simultaneous simulations. |
 | tree_policy / exploration_constant | ucb1 / sqrt(2); constant finite, nonnegative. |
 | tree_depth / rollout_length | 100 / 10; null disables either independently. |

@@ -233,6 +233,91 @@ fn search_inputs_and_choices_are_independent_of_the_actual_hidden_world() {
 }
 
 #[test]
+fn single_observer_search_shares_permitted_views_and_replays() {
+    use crate::search::mcts::{
+        Budgets, InformationSetObservers, MctsAgent, NativeEvaluators, SearchMode, Settings,
+    };
+    let model = LoveLetterForwardModel;
+    let state = model
+        .init_state(&LoveLetterParameters::default(), 3)
+        .unwrap();
+    let observer = PlayerId::new(0);
+    let view = model.observe(&state, observer).unwrap();
+    let other_world = model
+        .simulation_fork(&view, &mut SimulationRng::new(99))
+        .unwrap();
+    let other_view = model.observe(&other_world, observer).unwrap();
+    assert!(model.same_search_observation(&view, &other_view));
+    let mut changed = other_view.clone();
+    changed.last_round_private.push(PrivateEvent {
+        event: 0,
+        information: PrivateInformation::Received {
+            card: Card::Guard,
+            source: DrawSource::Deal,
+        },
+    });
+    assert!(!model.same_search_observation(&view, &changed));
+
+    let actions = model.offered_actions(&view);
+    let settings = Settings {
+        schema_version: 2,
+        search_mode: SearchMode::InformationSet,
+        seed: Some(55),
+        tree_depth: Some(3),
+        rollout_length: Some(2),
+        budgets: Budgets {
+            iterations: Some(24),
+            time_ms: None,
+            forward_model_calls: None,
+        },
+        ..Default::default()
+    };
+    let registry = LoveLetterForwardModel::native_evaluators();
+    let mut first = MctsAgent::new(settings.clone(), &registry).unwrap();
+    let mut second = MctsAgent::new(settings, &registry).unwrap();
+    let a = first.search(&model, observer, &view, &actions).unwrap();
+    let b = second
+        .search(&model, observer, &other_view, &actions)
+        .unwrap();
+    assert_eq!(a.root_actions, b.root_actions);
+    assert_eq!(a.counters, b.counters);
+    assert_eq!(first.snapshot().unwrap(), second.snapshot().unwrap());
+    assert!(a.counters.completed_iterations > 0);
+    assert!(a.selected_index < actions.len());
+
+    let four = model
+        .init_state(
+            &LoveLetterParameters {
+                first_player: PlayerId::new(3),
+                ..Default::default()
+            },
+            4,
+        )
+        .unwrap();
+    let observer = PlayerId::new(3);
+    let view = model.observe(&four, observer).unwrap();
+    let actions = model.offered_actions(&view);
+    let report = first.search(&model, observer, &view, &actions).unwrap();
+    assert!(report.selected_index < actions.len());
+
+    let mut multiple = MctsAgent::new(
+        Settings {
+            information_set_observers: InformationSetObservers::Multiple,
+            ..first.settings().clone()
+        },
+        &registry,
+    )
+    .unwrap();
+    let checkpoint = multiple.snapshot().unwrap();
+    assert_eq!(checkpoint.algorithm_version, 4);
+    let mut restored = MctsAgent::from_snapshot(&checkpoint, &registry).unwrap();
+    let a = multiple.search(&model, observer, &view, &actions).unwrap();
+    let b = restored.search(&model, observer, &view, &actions).unwrap();
+    assert_eq!(a.root_actions, b.root_actions);
+    assert_eq!(a.counters, b.counters);
+}
+
+#[test]
 fn heuristic_uses_only_own_information_and_keeps_shared_terminal_values() {
     use crate::core::{PlayerResult, evaluation::Evaluator};
     let model = LoveLetterForwardModel;

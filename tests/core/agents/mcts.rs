@@ -1003,6 +1003,27 @@ fn json_defaults_nulls_overrides_and_invalid_combinations_are_checked() {
     let merged = overrides.apply(&minimal.budgets).unwrap();
     assert_eq!(merged.iterations, None);
     assert_eq!(merged.forward_model_calls, Some(5));
+    let information_set = Settings::from_json(
+        r#"{"schema_version":2,"search_mode":"information_set","information_set_observers":"single","seed":42}"#,
+    )
+    .unwrap();
+    assert_eq!(information_set.search_mode, SearchMode::InformationSet);
+    let multiple = Settings::from_json(
+        r#"{"schema_version":2,"search_mode":"information_set","information_set_observers":"multiple","seed":42}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        multiple.information_set_observers,
+        InformationSetObservers::Multiple
+    );
+    assert_eq!(
+        Settings::from_json(&multiple.to_json().unwrap()).unwrap(),
+        multiple
+    );
+    assert_eq!(
+        Settings::from_json(&information_set.to_json().unwrap()).unwrap(),
+        information_set
+    );
     assert!(
         BudgetOverrides::from_json(r#"{"iterations":null}"#)
             .unwrap()
@@ -1012,6 +1033,9 @@ fn json_defaults_nulls_overrides_and_invalid_combinations_are_checked() {
     for text in [
         r#"{}"#,
         r#"{"schema_version":2}"#,
+        r#"{"schema_version":1,"search_mode":"information_set"}"#,
+        r#"{"schema_version":2,"search_mode":"information_set","structured_actions":true}"#,
+        r#"{"schema_version":2,"search_mode":"information_set","tree_policy":"puct"}"#,
         r#"{"schema_version":1,"unknown":1}"#,
         r#"{"schema_version":1,"tree_depth":0}"#,
         r#"{"schema_version":1,"budgets":{}}"#,

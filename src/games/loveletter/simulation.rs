@@ -357,6 +357,14 @@ impl LoveLetterForwardModel {
     }
 }
 impl SimulationModel for LoveLetterForwardModel {
+    fn same_search_observation(
+        &self,
+        first: &LoveLetterObservation,
+        second: &LoveLetterObservation,
+    ) -> bool {
+        first == second
+    }
+
     fn simulation_fork(
         &self,
         o: &LoveLetterObservation,

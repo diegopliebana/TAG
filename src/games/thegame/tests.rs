@@ -161,6 +161,167 @@ fn structured_mcts_search_is_seed_reproducible_for_team_game() {
 }
 
 #[test]
+fn information_set_trees_expand_teammate_decisions() {
+    use crate::search::mcts::{
+        Budgets, InformationSetObservers, MctsAgent, NativeEvaluators, SearchMode, Settings,
+    };
+    let model = TheGameForwardModel;
+    let state = model
+        .init_state(
+            &Parameters {
+                seed: 19,
+                ..Default::default()
+            },
+            2,
+        )
+        .unwrap();
+    let Decision::Player(actor) = model.next_player(&state) else {
+        panic!("expected a decision");
+    };
+    let view = model.observe(&state, actor).unwrap();
+    let actions = model.offered_actions(&view);
+    let registry = TheGameForwardModel::native_evaluators();
+    for observers in [
+        InformationSetObservers::Single,
+        InformationSetObservers::Multiple,
+    ] {
+        let settings = Settings {
+            schema_version: 2,
+            seed: Some(23),
+            search_mode: SearchMode::InformationSet,
+            information_set_observers: observers,
+            tree_depth: Some(2),
+            rollout_length: Some(0),
+            budgets: Budgets {
+                iterations: Some(16),
+                time_ms: None,
+                forward_model_calls: None,
+            },
+            ..Default::default()
+        };
+        let mut agent = MctsAgent::new(settings, &registry).unwrap();
+        let report = agent.search(&model, actor, &view, &actions).unwrap();
+        assert!(report.counters.completed_iterations > 0);
+        assert!(report.selected_index < actions.len());
+        assert!(report.edges > actions.len());
+    }
+}
+
+#[test]
+fn multiple_observer_limit_discards_partial_projection() {
+    use crate::search::mcts::{
+        Budgets, InformationSetObservers, Limits, MctsAgent, NativeEvaluators, SearchMode,
+        Settings, StopReason,
+    };
+    let model = TheGameForwardModel;
+    let state = model
+        .init_state(
+            &Parameters {
+                seed: 19,
+                ..Default::default()
+            },
+            2,
+        )
+        .unwrap();
+    let actor = player(0);
+    let view = model.observe(&state, actor).unwrap();
+    let actions = model.offered_actions(&view);
+    let settings = Settings {
+        schema_version: 2,
+        seed: Some(23),
+        search_mode: SearchMode::InformationSet,
+        information_set_observers: InformationSetObservers::Multiple,
+        limits: Limits {
+            max_nodes: 3,
+            ..Default::default()
+        },
+        budgets: Budgets {
+            iterations: Some(16),
+            time_ms: None,
+            forward_model_calls: None,
+        },
+        rollout_length: Some(0),
+        ..Default::default()
+    };
+    let registry = TheGameForwardModel::native_evaluators();
+    let mut agent = MctsAgent::new(settings.clone(), &registry).unwrap();
+    let report = agent.search(&model, actor, &view, &actions).unwrap();
+    assert_eq!(report.nodes, 2);
+    assert_eq!(report.edges, 0);
+    assert!(report.fallback);
+    assert!(report.stop_reasons.contains(&StopReason::Resources));
+
+    let mut too_small = MctsAgent::new(
+        Settings {
+            limits: Limits {
+                max_nodes: 1,
+                ..Default::default()
+            },
+            ..settings
+        },
+        &registry,
+    )
+    .unwrap();
+    assert!(matches!(
+        too_small.search(&model, actor, &view, &actions),
+        Err(crate::search::mcts::Error::ResourceLimit)
+    ));
+}
+
+#[test]
+fn search_observation_groups_hidden_messages_then_splits_revealed_messages() {
+    let model = TheGameForwardModel;
+    let state = model
+        .init_state(
+            &Parameters {
+                seed: 19,
+                ..Default::default()
+            },
+            2,
+        )
+        .unwrap();
+    let mut silent = state.clone();
+    let mut request = state;
+    let first = player(0);
+    let second = player(1);
+    let request_action = Action::Speak(Message::LeavePile(Pile::AscendingOne));
+    assert_eq!(
+        model.search_move_key(&silent, second, first, &request_action),
+        Action::Speak(Message::NoRequest)
+    );
+    assert_eq!(
+        model.search_move_key(&silent, first, first, &request_action),
+        request_action
+    );
+    model
+        .next(&mut silent, first, &Action::Speak(Message::NoRequest))
+        .unwrap();
+    model
+        .next(
+            &mut request,
+            first,
+            &Action::Speak(Message::LeavePile(Pile::AscendingOne)),
+        )
+        .unwrap();
+    let before_silent = model.observe(&silent, second).unwrap();
+    let before_request = model.observe(&request, second).unwrap();
+    assert!(model.same_search_observation(&before_silent, &before_request));
+    assert_eq!(
+        model.search_move_key(&silent, first, second, &request_action),
+        request_action
+    );
+    model
+        .next(&mut silent, second, &Action::Speak(Message::NoRequest))
+        .unwrap();
+    model
+        .next(&mut request, second, &Action::Speak(Message::NoRequest))
+        .unwrap();
+    let after_silent = model.observe(&silent, second).unwrap();
+    let after_request = model.observe(&request, second).unwrap();
+    assert!(!model.same_search_observation(&after_silent, &after_request));
+}
+
+#[test]
 fn component_paths_match_complete_actions_without_changing_state() {
     let model = TheGameForwardModel;
     let deck = ordered_deck(&[99, 2, 88, 3, 77, 4, 66, 5]);

@@ -81,6 +81,18 @@ engine's public clue facts. It is a baseline policy, without a strength claim.
 The match runner rotates controllers across seats by default, accepts fixed
 seats, and reports each seat and the team score.
 
+An initial single-observer information-set tree can be tried with the
+[rotated match example](../../../examples/matches/hanabi-information-set.json):
+
+```powershell
+cargo run --example match_play --features mcts-json,replay -- examples/matches/hanabi-information-set.json
+```
+
+This mode tracks each player's choices in one tree and branches on the searching
+player's permitted observations. It is still undergoing baseline validation; the
+[MCTS reference](../agents/mcts-api.md#single-observer-information-set-tree)
+states its current limits.
+
 `HanabiForwardModel` also implements `SimulationModel`. It removes public and
 visible cards from the 50-card supply, then makes a randomized feasible
 assignment to the observer's hidden hand under all current clue constraints.

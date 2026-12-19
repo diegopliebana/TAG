@@ -1,0 +1,1 @@
+Consider how a placement affects the room left on every pile for future cards.

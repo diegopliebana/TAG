@@ -13,6 +13,7 @@ Only this index and [setup](setup.md) stay at the guide root.
 | Install/build the framework | [Setup](setup.md) |
 | Play, review, save or load a game | [Browser](running/browser.md) |
 | Run one matchup and choose its agents | [Matches](running/matches.md) |
+| Run a static cooperative adviser experiment | [Cooperative adviser](running/cooperative-adviser.md) |
 | Compare an agent pool across games | [Tournaments](running/tournaments.md) |
 | Choose an execution mode and reproduce runs | [Running overview](running/README.md) |
 | Choose First Available, Random or OSLA | [Simple agents](agents/basic-agents.md) |

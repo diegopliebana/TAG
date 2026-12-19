@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "game": { "name": "hanabi" },
+  "players": [
+    {
+      "name": "single-observer-is-mcts",
+      "agent": {
+        "type": "mcts",
+        "config": {
+          "schema_version": 2,
+          "search_mode": "information_set",
+          "information_set_observers": "single",
+          "rollout_length": 2,
+          "budgets": { "iterations": 16 },
+          "state_evaluator": { "name": "game_heuristic" }
+        }
+      }
+    },
+    { "name": "clue-aware", "agent": { "type": "hanabi_clue_aware" } }
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 100,
+  "reporting": { "format": "summary" }
+}

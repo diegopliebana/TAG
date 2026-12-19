@@ -1,6 +1,6 @@
 # Public source inventory
 
-This export contains 1,186 files, including this report and
+This export contains 1,210 files, including this report and
 `public-export.json`. Build products, Git history, local environments,
 development records and training outputs are excluded.
 
@@ -17,8 +17,8 @@ and graphics are in the total file count but outside this source table.
 | PowerShell | 5 | 252 |
 | Python | 151 | 17,978 |
 | Python interface | 1 | 126 |
-| Rust | 280 | 71,717 |
-| **Total** | **512** | **97,499** |
+| Rust | 291 | 74,894 |
+| **Total** | **523** | **100,676** |
 
 `public-export.json` lists the exact exported paths and SHA-256 hashes
 (excluding its own hash). The [framework census](framework-size/README.md)

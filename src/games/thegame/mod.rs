@@ -546,6 +546,27 @@ impl ForwardModel for TheGameForwardModel {
 /// the draw pile. Messages submitted in the current round are still hidden;
 /// their sampled value is silence, which does not affect placement legality.
 impl SimulationModel for TheGameForwardModel {
+    fn search_move_key(
+        &self,
+        state: &State,
+        observer: PlayerId,
+        actor: PlayerId,
+        action: &Action,
+    ) -> Action {
+        match (state.public.phase, action) {
+            (Phase::Communicate { speaker }, Action::Speak(_))
+                if actor != observer && speaker.index() + 1 < state.hands.len() =>
+            {
+                Action::Speak(Message::NoRequest)
+            }
+            _ => *action,
+        }
+    }
+
+    fn same_search_observation(&self, first: &Observation, second: &Observation) -> bool {
+        first == second
+    }
+
     fn simulation_fork(
         &self,
         observation: &Observation,

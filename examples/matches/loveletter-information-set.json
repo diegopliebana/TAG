@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "game": { "name": "loveletter" },
+  "players": [
+    {
+      "name": "single-observer-is-mcts",
+      "agent": {
+        "type": "mcts",
+        "config": {
+          "schema_version": 2,
+          "search_mode": "information_set",
+          "information_set_observers": "single",
+          "budgets": { "iterations": 8 },
+          "tree_depth": 3,
+          "rollout_length": 2,
+          "state_evaluator": { "name": "game_heuristic" }
+        }
+      }
+    },
+    { "name": "random", "agent": { "type": "random" } }
+  ],
+  "games": 2,
+  "seed": 42,
+  "positions": "rotate",
+  "max_actions": 1000,
+  "reporting": { "format": "summary" }
+}

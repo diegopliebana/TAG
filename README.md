@@ -2,7 +2,8 @@
 
 A framework for game simulation and research. Implement rules in Rust, develop
 agents, run experiments, train models in Python/PyTorch, and play in the browser.
-The implemented games are Tic-Tac-Toe, Connect 4, Can't Stop and Love Letter.
+The implemented games are Tic-Tac-Toe, Connect 4, Can't Stop, Love Letter,
+Sushi Go!, The Game, Pandemic and Hanabi.
 
 **[Start here: user manuals](docs/guides/README.md)**
 

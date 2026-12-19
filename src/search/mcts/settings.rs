@@ -10,7 +10,11 @@ macro_rules! choice {
         pub enum $name { #[default] $first, $($rest),* }
     };
 }
-choice!(SearchMode { OpenLoop });
+choice!(SearchMode {
+    OpenLoop,
+    InformationSet
+});
+choice!(InformationSetObservers { Single, Multiple });
 choice!(JointOpponentPolicy {
     UniformRandom,
     FirstAvailable
@@ -223,6 +227,9 @@ pub struct Settings {
     pub schema_version: u32,
     pub seed: Option<u64>,
     pub search_mode: SearchMode,
+    /// Whose information history the information-set tree represents.
+    /// Multiple-observer search keeps one information-set tree per player.
+    pub information_set_observers: InformationSetObservers,
     /// Choose legal components within each MCTS decision. False preserves the
     /// version-1 complete-action search recipe and existing saved controllers.
     pub structured_actions: bool,
@@ -247,6 +254,7 @@ impl Default for Settings {
             schema_version: 1,
             seed: None,
             search_mode: SearchMode::default(),
+            information_set_observers: InformationSetObservers::default(),
             structured_actions: false,
             joint_opponent_policy: JointOpponentPolicy::default(),
             tree_policy: TreePolicy::default(),
@@ -268,13 +276,37 @@ impl Default for Settings {
 impl Settings {
     /// Validate typed settings before constructing any evaluator or starting a decision.
     pub fn validate(&self) -> Result<()> {
-        if self.schema_version != 1
-            || self.tree_depth == Some(0)
+        if self.tree_depth == Some(0)
             || !self.exploration_constant.is_finite()
             || self.exploration_constant < 0.0
         {
             return Err(Error::Invalid(
                 "unsupported schema, zero tree depth or invalid exploration constant".into(),
+            ));
+        }
+        match (
+            self.schema_version,
+            self.search_mode,
+            self.information_set_observers,
+        ) {
+            (1, SearchMode::OpenLoop, InformationSetObservers::Single)
+            | (2, SearchMode::InformationSet, InformationSetObservers::Single)
+            | (2, SearchMode::InformationSet, InformationSetObservers::Multiple) => {}
+            _ => return Err(Error::Invalid("unsupported search mode or schema".into())),
+        }
+        if self.search_mode == SearchMode::InformationSet && self.structured_actions {
+            return Err(Error::Invalid(
+                "information-set search requires complete-action tree edges".into(),
+            ));
+        }
+        if self.search_mode == SearchMode::InformationSet
+            && (self.tree_policy != TreePolicy::Ucb1
+                || self.progressive_bias.mode != BiasMode::None
+                || self.expansion.order != ExpansionOrder::Random
+                || self.rollout.policy != RolloutPolicy::Random)
+        {
+            return Err(Error::Invalid(
+                "information-set search currently requires UCB1 and random action policies".into(),
             ));
         }
         self.budgets.validate()?;

@@ -530,3 +530,77 @@ fn sampled_mcts_is_reproducible_and_uses_per_actor_legal_views() {
         model.next(&mut world, seat, &legal[0]).unwrap();
     }
 }
+
+#[test]
+fn single_observer_information_set_search_replays_from_checkpoint() {
+    use crate::search::mcts::{
+        Budgets, InformationSetObservers, MctsAgent, NativeEvaluators, SearchMode, Settings,
+    };
+    let model = HanabiForwardModel;
+    let state = fixture(3, &[]);
+    let actor = player(0);
+    let view = model.observe(&state, actor).unwrap();
+    let actions = model.offered_actions(&view);
+    let registry = HanabiForwardModel::native_evaluators();
+    let settings = Settings {
+        schema_version: 2,
+        seed: Some(81),
+        search_mode: SearchMode::InformationSet,
+        information_set_observers: InformationSetObservers::Single,
+        budgets: Budgets {
+            iterations: Some(16),
+            time_ms: None,
+            forward_model_calls: None,
+        },
+        rollout_length: Some(2),
+        ..Default::default()
+    };
+    let mut first = MctsAgent::new(settings, &registry).unwrap();
+    let checkpoint = first.snapshot().unwrap();
+    assert_eq!(checkpoint.algorithm_version, 3);
+    let mut restored = MctsAgent::from_snapshot(&checkpoint, &registry).unwrap();
+    let a = first.search(&model, actor, &view, &actions).unwrap();
+    let b = restored.search(&model, actor, &view, &actions).unwrap();
+    assert_eq!(a.selected_index, b.selected_index);
+    assert_eq!(a.root_actions, b.root_actions);
+    assert_eq!(a.counters, b.counters);
+    assert!(a.counters.completed_iterations > 0);
+    assert!(actions.contains(&actions[a.selected_index]));
+}
+
+#[test]
+fn multiple_observer_information_set_search_replays_from_checkpoint() {
+    use crate::search::mcts::{
+        Budgets, InformationSetObservers, MctsAgent, NativeEvaluators, SearchMode, Settings,
+    };
+    let model = HanabiForwardModel;
+    let state = fixture(3, &[]);
+    let actor = player(0);
+    let view = model.observe(&state, actor).unwrap();
+    let actions = model.offered_actions(&view);
+    let registry = HanabiForwardModel::native_evaluators();
+    let settings = Settings {
+        schema_version: 2,
+        seed: Some(81),
+        search_mode: SearchMode::InformationSet,
+        information_set_observers: InformationSetObservers::Multiple,
+        budgets: Budgets {
+            iterations: Some(24),
+            time_ms: None,
+            forward_model_calls: None,
+        },
+        tree_depth: Some(3),
+        rollout_length: Some(2),
+        ..Default::default()
+    };
+    let mut first = MctsAgent::new(settings, &registry).unwrap();
+    let checkpoint = first.snapshot().unwrap();
+    assert_eq!(checkpoint.algorithm_version, 4);
+    let mut restored = MctsAgent::from_snapshot(&checkpoint, &registry).unwrap();
+    let a = first.search(&model, actor, &view, &actions).unwrap();
+    let b = restored.search(&model, actor, &view, &actions).unwrap();
+    assert_eq!(a.root_actions, b.root_actions);
+    assert_eq!(a.counters, b.counters);
+    assert_eq!(first.snapshot().unwrap(), restored.snapshot().unwrap());
+    assert!(a.edges > a.root_actions.iter().filter(|item| item.visits > 0).count());
+}
