@@ -24,6 +24,7 @@ govern the five-color base game implemented here.
 Choose 2-5 players. The first player defaults to seat 0 and can be changed.
 Enter an integer game seed or use `auto` for operating-system randomness.
 Each AI seat also has a seed. Random and clue-aware are baseline controllers;
+native matches and tournaments also accept `osla`, a one-step lookahead agent;
 native MCTS uses observer-consistent sampled worlds.
 
 ## Play in the browser
@@ -61,7 +62,7 @@ The [self-play example](../../../examples/selfplay/hanabi.json) runs a small
 two-seat PyTorch cycle with checkpoint and model export:
 
 ```powershell
-.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/hanabi.json
+.\.venv\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/hanabi.json
 ```
 
 The example's master seed is 42; omit it or use `null` to resolve and report

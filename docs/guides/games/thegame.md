@@ -29,7 +29,7 @@ cargo run --offline --release --features mcts-json,replay --example match_play -
 To run a local Neural MCTS model in the same native match runner:
 
 ```powershell
-cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/thegame-neural-mcts.json
+cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/thegame-neural-mcts.json
 ```
 
 The supplied model is a small compatibility fixture, not a trained strategy.

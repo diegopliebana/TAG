@@ -104,18 +104,23 @@ time between preparation requests.
 
 ## Run a neural match
 
-Train/export the matching model first. The supplied configuration expects the
-Connect 4 output of `examples/selfplay/connect4.json`:
+The repository includes the Connect 4 model used by the supplied configuration:
+
+```powershell
+cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/neural-mcts-connect4.json
+```
+
+To replace that model with a newly trained one, run its self-play configuration
+(needs the [Python setup](../../guides/setup.md) with PyTorch):
 
 ```powershell
 .\.venv\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/connect4.json --max-cycles 1
-cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural-mcts-connect4.json
 ```
 
 For The Game, the supplied small compatibility model runs with:
 
 ```powershell
-cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/thegame-neural-mcts.json
+cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/thegame-neural-mcts.json
 ```
 
 Replace the fixture with a compatible trained export for a research match. Its
@@ -130,8 +135,8 @@ exactly one search configuration and its model:
   "name": "neural-puct",
   "agent": {
     "type": "neural_mcts",
-    "config_file": "../mcts/neural.json",
-    "model_file": "../selfplay/results/connect4-model.json",
+    "config_file": "../../mcts/neural.json",
+    "model_file": "../../selfplay/results/connect4-model.json",
     "bindings": {
       "value": "network_value",
       "policy": "network_policy",
@@ -142,7 +147,8 @@ exactly one search configuration and its model:
 ```
 
 Inline `config` replaces `config_file`; supplying both is an error. `bindings` is
-optional and uses the defaults above. Paths resolve against the match JSON file.
+optional and uses the defaults above. Paths resolve against the match JSON file;
+these are for a file in `examples/matches/neural/`.
 Player seeds, rotated/fixed seats, results and failure handling follow the
 [match guide](../experiments/matches.md). Each game gets a fresh agent and separately derived
 seed. Loading weights does not share RNG state between agents.

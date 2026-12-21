@@ -6,11 +6,12 @@ Commands use PowerShell from the repository root.
 flags, Python invocation and argument notation.
 
 Manuals are grouped under `agents/`, `games/`, `learning/` and `running/`.
-Only this index and [setup](setup.md) stay at the guide root.
+Only this index, [setup](setup.md) and [manual setup](manual-setup.md) stay at the guide root.
 
 | I want to… | Manual |
 |---|---|
 | Install/build the framework | [Setup](setup.md) |
+| Install without the setup script, or on Linux/macOS | [Manual setup](manual-setup.md) |
 | Play, review, save or load a game | [Browser](running/browser.md) |
 | Run one matchup and choose its agents | [Matches](running/matches.md) |
 | Run a static cooperative adviser experiment | [Cooperative adviser](running/cooperative-adviser.md) |

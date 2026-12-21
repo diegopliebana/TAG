@@ -10,7 +10,8 @@ release Rust and a warmed Java 21 JVM. It measures execution cost, not playing s
 
 ## Requirements
 
-Complete the [tool setup](../../../docs/guides/setup.md). Use Rust, JDK 21, Maven,
+Complete the [tool setup](../../../docs/guides/setup.md) and install the
+[developer tools](../../../docs/guides/manual-setup.md#other-developer-tools). Use Rust, JDK 21, Maven,
 Python, the release Python adapter, NumPy, CPU PyTorch and Matplotlib. If plotting
 support is missing, install it in your own terminal:
 

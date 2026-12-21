@@ -4,7 +4,7 @@ Use a match JSON to select one game, one agent per player and a number of games.
 First try the supplied configuration:
 
 ```powershell
-cargo run --release --features mcts-json,replay --example match_play -- examples/matches/mcts-vs-osla.json
+cargo run --release --features mcts-json,replay --example match_play -- examples/matches/mcts-vs-osla-connect4.json
 ```
 
 ## Make your own configuration
@@ -34,9 +34,9 @@ choose another output name for a new experiment.
 
 | Setting | Choices |
 |---|---|
-| `game.name` | `tictactoe`, `connect4`, `cantstop`, `loveletter` |
+| `game.name` | `tictactoe`, `connect4`, `cantstop`, `loveletter`, `thegame`, `hanabi`, `pandemic` |
 | `game.parameters` | Game-specific setup/rules from the [game manuals](../README.md#game-manuals) |
-| `agent.type` | `first_available`, `random`, `osla`, `mcts`, `neural_mcts` |
+| `agent.type` | `first_available`, `random`, `osla`, `mcts`; `hanabi_clue_aware` for Hanabi only; `neural_mcts` for Tic-Tac-Toe, Connect 4, The Game and Pandemic |
 | `positions` | `rotate` cycles agents through every seat; `fixed` keeps configuration order |
 | `max_actions` | Positive accepted-action limit, or null/omitted to disable; truncations have no win/draw/loss |
 | `seed` | Integer for reproducibility; `null` selects and records an automatic seed |
@@ -53,17 +53,20 @@ Research reports may contain seeds that reconstruct hidden state; do not expose
 them to acting policies or ordinary player displays.
 See [MCTS settings](../agents/mcts.md) for budgets, tree policies and native heuristics.
 
-For a neural agent, use the supplied
-[neural matchup](../../../examples/matches/neural-mcts-connect4.json) after training
-its model, and enable `inference`:
+For a neural agent, enable `inference` and use the supplied
+[neural matchup](../../../examples/matches/neural/neural-mcts-connect4.json). Its trained
+Connect 4 model is included in the repository, so no training or Python is needed:
 
 ```powershell
-cargo run --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural-mcts-connect4.json
+cargo run --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/neural-mcts-connect4.json
 ```
 
-The [The Game neural example](../../../examples/matches/thegame-neural-mcts.json)
+The [The Game neural example](../../../examples/matches/neural/thegame-neural-mcts.json)
 uses the same feature and a small local-model fixture. Its sampled MCTS search
 receives only the acting player's observation.
+
+The [Pandemic neural example](../../../examples/matches/neural/pandemic-neural-mcts.json)
+does not include a model. [Train one](../games/pandemic.md#train-and-evaluate) first.
 
 [Saved models](../agents/models.md) explains the model file and agent bindings. Q-learning,
 Neural OSLA and arbitrary Python-backed agents are not registered in this native CLI.

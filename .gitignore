@@ -1,6 +1,9 @@
 /target
 /.scratch/
 
+# Models, checkpoints and reports saved by the training examples
+/results/
+
 # Local IDE and Codex configuration
 /.idea/
 /.codex/

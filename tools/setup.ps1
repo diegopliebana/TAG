@@ -31,14 +31,18 @@ function Invoke-Tool([string]$Description, [scriptblock]$Command) {
     if ($LASTEXITCODE -ne 0) { throw "$Description failed (exit code $LASTEXITCODE)." }
 }
 
-function Check-PythonPackage([string]$Name, [string]$Version) {
+function Check-PythonPackage([string]$Name, [string]$Version, [string]$Options = '') {
     if (-not (Test-Path -LiteralPath $venvPython)) { return }
-    & $venvPython -c 'import importlib.metadata, sys; sys.exit(importlib.metadata.version(sys.argv[1]) != sys.argv[2])' $Name $Version
-    if ($LASTEXITCODE -ne 0) { $missing.Add(".venv: install $Name==$Version with .\tools\setup.ps1 -Profile python") }
+    # Ignore local build labels, such as +cpu in PyTorch's 2.14.0+cpu.
+    & $venvPython -c 'import importlib.metadata, sys; sys.exit(importlib.metadata.version(sys.argv[1]).split(chr(43))[0] != sys.argv[2])' $Name $Version
+    if ($LASTEXITCODE -ne 0) { $missing.Add(".venv: install $Name==$Version with .\tools\setup.ps1 -Profile python$Options") }
 }
 
 if (($Gym -or $Neural) -and $Profile -notin @('python', 'all')) {
     throw '-Gym and -Neural require -Profile python or -Profile all.'
+}
+if ($Neural -and -not $Gym) {
+    throw '-Neural requires -Gym because the training code uses Gymnasium. Use -Gym -Neural.'
 }
 
 $needsRust = $Profile -in @('native', 'browser', 'python', 'all')
@@ -59,8 +63,12 @@ if ($needsPython) {
     if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
         $missing.Add('py: Install CPython 3.14 from https://www.python.org/downloads/windows/ and reopen PowerShell.')
     } else {
+        # Windows PowerShell turns redirected native stderr into a terminating error under Stop.
+        $ErrorActionPreference = 'Continue'
         & py -3.14 --version *> $null
-        if ($LASTEXITCODE -ne 0) { $missing.Add('Python 3.14: run pymanager install 3.14 in your own terminal.') }
+        $pythonStatus = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($pythonStatus -ne 0) { $missing.Add('Python 3.14: run pymanager install 3.14 in your own terminal.') }
     }
 }
 
@@ -84,8 +92,8 @@ if ($Check) {
             & $venvPython -c 'import sys; sys.exit(sys.version_info[:2] != (3, 14))'
             if ($LASTEXITCODE -ne 0) { $missing.Add('.venv: use CPython 3.14 for this project environment.') }
             foreach ($name in @('numpy', 'maturin')) { Check-PythonPackage $name (Get-PinnedVersion $pythonManifest $name) }
-            if ($Gym) { Check-PythonPackage 'gymnasium' (Get-PinnedVersion $pythonManifest 'gymnasium') }
-            if ($Neural) { Check-PythonPackage 'torch' (Get-PinnedVersion $pythonManifest 'torch') }
+            if ($Gym) { Check-PythonPackage 'gymnasium' (Get-PinnedVersion $pythonManifest 'gymnasium') ' -Gym' }
+            if ($Neural) { Check-PythonPackage 'torch' (Get-PinnedVersion $pythonManifest 'torch') ' -Gym -Neural' }
             & $venvPython -c 'import tag_rust; print(tag_rust.registered_games())'
             if ($LASTEXITCODE -ne 0) { $missing.Add('Python adapter: run .\tools\setup.ps1 -Profile python to build it.') }
         }
