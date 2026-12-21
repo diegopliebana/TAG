@@ -444,7 +444,7 @@ To check the developer tools as well, see the
    of the [browser section](#optional-browser-graphic-mode)), then open a new PowerShell
    window.
 7. **The browser server cannot start because port 8080 is in use**: choose another port
-   with `.\serve-browser.ps1 -Port 8081`, then open <http://127.0.0.1:8081>.
+   with `.\serve-browser.ps1 -Port 8090`, then open <http://127.0.0.1:8090>.
 8. **`Missing: Python 3.14`**: install Python 3.14 (step 1 of the
    [Gymnasium section](#optional-python-with-gymnasium)), then open a new PowerShell
    window.

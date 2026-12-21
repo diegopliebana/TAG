@@ -42,7 +42,7 @@ no browser rebuild. Save a session before refreshing if you want to retain it.
 ```
 
 Leave the server running and open the printed address, normally
-http://127.0.0.1:8080. Use `-Port 8081` if that port is busy. The launcher resolves
+http://127.0.0.1:8080. Use `-Port 8090` if that port is busy. The launcher resolves
 `web` relative to its own path. A direct equivalent from the repository root is:
 
 ```powershell

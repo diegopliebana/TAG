@@ -94,8 +94,8 @@ an example for each supported game.
 ## Ask a local llama.cpp model
 
 Complete the [Windows model setup](local-adviser-model-windows.md) and leave
-`llama-server.exe` running on the **same computer** as this Rust experiment.
-The setup guide starts it on port 8080 with model alias `adviser-qwen3-4b`.
+`.\tools\adviser\start-server.ps1` running on the **same computer** as this Rust
+experiment. It uses port 8081 and the model alias `adviser-qwen3-4b` by default.
 Then, from the repository root, run:
 
 ```powershell
@@ -105,16 +105,17 @@ cargo run --offline --manifest-path experiments/cooperative-adviser/Cargo.toml -
 ```
 
 The Rust client sends one versioned **common-public view** at game start to
-`127.0.0.1:8080/v1/chat/completions`. It derives a sampler seed from the resolved game seed,
+`127.0.0.1:8081/v1/chat/completions`. It derives a sampler seed from the resolved game seed,
 requests a short answer, checks the response, and records the exact text and
 public view in the trace. Replay uses that recorded text and does not contact
 the server. The request uses only loopback; a server on another computer is
 not reachable through this option.
 
-The default model alias is `adviser-qwen3-4b`. If you start the optional 8B
-model from the setup guide, add `--model adviser-qwen3-8b`. If you chose a
+The default model alias is `adviser-qwen3-4b`. If you start a
+[different model](local-adviser-model-windows.md#use-a-different-model), add
+`--model` with the name that the start script prints. If you chose a
 different server port, add `--model-port N`. `--model-timeout-seconds N`
-defaults to 120; `--model-max-tokens N` defaults to 256. A server failure,
+defaults to 120; `--model-max-tokens N` defaults to 2048. A server failure,
 timeout, blank answer or answer cut off at the token limit stops the run before
 the first move. The model may still make incorrect or unsupported claims;
 inspect the recorded advice before using it as research input.
@@ -184,9 +185,9 @@ reconstructs only Random agents.
 | `--hands open\|closed` | Pandemic hand visibility; defaults to open. |
 | `--adviser off\|static\|rules\|local` | Advice source; defaults to off. |
 | `--model NAME` | llama.cpp model alias for local advice; defaults to `adviser-qwen3-4b`. |
-| `--model-port N` | Local llama.cpp port; defaults to 8080. |
+| `--model-port N` | Local llama.cpp port; defaults to 8081. |
 | `--model-timeout-seconds N` | Local request timeout; defaults to 120. |
-| `--model-max-tokens N` | Maximum generated local-model tokens; defaults to 256. |
+| `--model-max-tokens N` | Maximum generated local-model tokens; defaults to 2048. |
 | `--ruleset NAME` | Programmatic ruleset when `--adviser rules`; defaults to `basic`. |
 | `--advice-file PATH` | Select another static text file; used only with `--adviser static`. |
 | `--trace PATH` | Write a JSON trace; required whenever advice is enabled. |

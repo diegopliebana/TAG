@@ -20,7 +20,7 @@ wasm-bindgen --target web --out-dir web/pkg target/wasm32-unknown-unknown/releas
 
 Open `http://127.0.0.1:8080`. Rebuild/regenerate bindings after Rust changes;
 refresh with **Ctrl+F5** after JavaScript/CSS changes.
-The launcher accepts `-Port 8081` (valid range 1-65,535; default 8080). On POSIX,
+The launcher accepts `-Port 8090` (valid range 1-65,535; default 8080). On POSIX,
 use `.venv/bin/python -m http.server 8080 --bind 127.0.0.1 --directory web`.
 
 ## Start a game

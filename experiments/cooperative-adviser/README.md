@@ -35,7 +35,7 @@ The [`AdviceRules` interface](src/rules.rs) receives the shared observation and
 returns text. Register another named Rust ruleset in `rules::named`.
 
 Select a separately running local llama.cpp model with `--adviser local --trace
-PATH`. The default endpoint is `127.0.0.1:8080`, and the default model alias
+PATH`. The default endpoint is `127.0.0.1:8081`, and the default model alias
 is `adviser-qwen3-4b`. The [local model guide](../../docs/guides/running/local-adviser-model-windows.md)
 sets up the server. The Rust client is in [`local_model.rs`](src/local_model.rs).
 The saved response replays without a server. This source currently runs once

@@ -21,10 +21,12 @@ pub struct LocalModel {
 impl Default for LocalModel {
     fn default() -> Self {
         Self {
-            port: 8080,
+            // Avoid 8080, which serve-browser.ps1 uses.
+            port: 8081,
             model: "adviser-qwen3-4b".into(),
             timeout: Duration::from_secs(120),
-            max_tokens: 256,
+            // Leaves room for models that think before answering.
+            max_tokens: 2048,
         }
     }
 }

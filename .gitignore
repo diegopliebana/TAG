@@ -20,3 +20,6 @@ __pycache__/
 /adapters/python/python/tag_rust/*.so
 /adapters/python/target/
 /experiments/cooperative-adviser/target/
+
+# llama.cpp and models downloaded by tools/adviser/setup.ps1
+/.local-llm/
