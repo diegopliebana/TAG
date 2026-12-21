@@ -10,7 +10,8 @@ launch and developer validation commands.
 ## Prerequisites
 
 Follow [setup](../docs/guides/setup.md) for Rust, the Wasm target, the matching
-wasm-bindgen CLI, Python for the static server and optional Node/Chrome checks.
+wasm-bindgen CLI and Python for the static server. For the optional tests, also install
+Node from the [developer tools](../docs/guides/manual-setup.md#other-developer-tools).
 The binding generator must match the pinned wasm-bindgen package version.
 No frontend npm dependencies or browser driver are required.
 
