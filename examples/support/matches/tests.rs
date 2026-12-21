@@ -96,6 +96,37 @@ fn the_game_reports_cards_placed_even_when_the_team_loses() {
 }
 
 #[test]
+fn cooperative_osla_runs_for_every_seat_count_and_repeats_with_fixed_seeds() {
+    for (game, counts, unit) in [
+        ("thegame", 1..=5, "cards_placed"),
+        ("hanabi", 2..=5, "firework_points"),
+    ] {
+        for seats in counts {
+            for repetitions in [1, 3] {
+                let agent = json!({"type":"osla","repetitions_per_action":repetitions});
+                let mut value = configuration(game, agent.clone(), random());
+                let mut players = vec![json!({"name":"osla","agent":agent})];
+                for seat in 1..seats {
+                    players.push(json!({"name":format!("random-{seat}"),"agent":random()}));
+                }
+                value["players"] = json!(players);
+                value["games"] = json!(seats);
+                value["max_actions"] = json!(500);
+                let settings = resolve(value).unwrap();
+                let first = run(&settings).unwrap();
+                assert_eq!(first, run(&settings).unwrap());
+                assert!(first.failure.is_none(), "{:?}", first.failure);
+                assert_eq!(first.completed_games, seats);
+                for (index, game) in first.games.iter().enumerate() {
+                    assert_eq!(game.seats[0], index);
+                    assert_eq!(game.score.as_ref().unwrap().unit, unit);
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn the_game_native_mcts_runs_with_rotated_seats_and_fixed_seeds() {
     let search = json!({"type":"mcts","config":{"schema_version":1,
         "structured_actions":true,"rollout_length":0,

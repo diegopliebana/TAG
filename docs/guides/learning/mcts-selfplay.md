@@ -126,7 +126,7 @@ gives a separate frozen-model evaluation command.
 ### Train Pandemic
 
 ```powershell
-.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json
+.\.venv\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json
 ```
 
 The [Pandemic configuration](../../../examples/selfplay/pandemic.json) is a

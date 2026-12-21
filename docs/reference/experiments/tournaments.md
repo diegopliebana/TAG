@@ -8,9 +8,10 @@ across one or more game configurations. It produces a ranking for each game entr
 and one global ranking, together with the results of every played game.
 
 The application reuses the [match runner](matches.md). Available agents are First
-Available, Random, native OSLA and native MCTS. Current playable games include
-Tic-Tac-Toe, Connect 4, Can't Stop and Love Letter (the latter two support 2–4 players).
-The Game supports 1-5 players with First Available and Random agents.
+Available, Random, native OSLA and native MCTS. Current playable games are
+Tic-Tac-Toe, Connect 4, Can't Stop, Love Letter, The Game, Hanabi and Pandemic.
+Hanabi also has `hanabi_clue_aware`.
+See the [match reference](matches.md) for each game's options.
 Love Letter reuses the same registry, schedule, seed handling and reports;
 its [reference](../games/loveletter.md) defines sampling/evaluation capabilities and limits.
 Each shared winner retains a `win`; tournament outcome points divide one point

@@ -14,14 +14,14 @@ does not update its weights. Training chooses the output paths below.
 |---|---|---|
 | [Q-learning](../learning/tabular-learning.md) | `target/models/tictactoe-q.json` | Browser Q-learning and Python table evaluation |
 | [Teacher/actor-critic](../learning/neural-training.md) | `target/models/connect4-osla.json` | Browser Neural OSLA; Python policy/Neural OSLA evaluation |
-| [MCTS self-play](../learning/mcts-selfplay.md) | `examples/selfplay/results/connect4-model.json` | Browser Neural MCTS; native `neural_mcts` matches/tournaments for Tic-Tac-Toe, Connect 4 and The Game |
+| [MCTS self-play](../learning/mcts-selfplay.md) | `examples/selfplay/results/connect4-model.json` | Browser Neural MCTS; native `neural_mcts` matches/tournaments for Tic-Tac-Toe, Connect 4, The Game and Pandemic |
 
 These are different model contracts. Match the game's rules, observation encoding,
 action mapping and value convention. Changing a filename does not convert a model.
 Q-learning and Neural OSLA browser examples use their supported default placement
 game configurations. Browser Neural MCTS supports compatible self-play models for
 all six implemented games, including the correct multiplayer player count and rules. Native
-neural match/tournament registration supports Tic-Tac-Toe, Connect 4 and The Game.
+neural match/tournament registration supports Tic-Tac-Toe, Connect 4, The Game and Pandemic.
 Python MCTS and frozen-model evaluation support the documented stochastic/private
 model contracts as well. The [game manuals](../README.md#game-manuals) describe the
 appropriate export and setup for each game.
@@ -43,17 +43,17 @@ In a [match configuration](../running/matches.md), use:
   "name": "neural-puct",
   "agent": {
     "type": "neural_mcts",
-    "config_file": "../mcts/neural.json",
-    "model_file": "../selfplay/results/connect4-model.json"
+    "config_file": "../../mcts/neural.json",
+    "model_file": "../../selfplay/results/connect4-model.json"
   }
 }
 ```
 
-This entry is relative to `examples/matches/`. After training Connect 4, run
-the supplied complete configuration:
+This entry is relative to `examples/matches/neural/`. The repository
+includes a trained Connect 4 model, so you can run the supplied configuration directly:
 
 ```powershell
-cargo run --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural-mcts-connect4.json
+cargo run --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/neural-mcts-connect4.json
 ```
 
 ## Tournament: select a model for every game entry
@@ -72,7 +72,7 @@ for every entry in which it participates. Unknown/missing IDs and incompatible
 models are rejected before play. A single `model_file` is allowed when it matches
 every entry; supplying both forms is an error.
 
-After training/exporting both games, run:
+The repository includes trained models for both games. Run:
 
 ```powershell
 cargo run --release --features mcts-json,replay,inference --example tournament -- examples/tournaments/neural.json

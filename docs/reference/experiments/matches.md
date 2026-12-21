@@ -7,27 +7,27 @@ To compare an agent pool across multiple games, use
 [round-robin tournaments](tournaments.md). This page covers one configured matchup.
 
 Use one match configuration to choose the game, rule parameters and an agent for
-each player. This application supports Tic-Tac-Toe, Connect 4, Can't Stop and Love Letter with First
-Available, Random, native OSLA and native MCTS. The Game supports
-First Available, Random and native MCTS here. Each agent owns its evaluator and
+each player. This application supports Tic-Tac-Toe, Connect 4, Can't Stop, Love Letter,
+The Game, Hanabi and Pandemic with First Available, Random, native OSLA and native MCTS.
+Hanabi also has a clue-aware agent. Each agent owns its evaluator and
 random-number generator. The Rust runner executes the game rules.
 
 With the optional `inference` feature, [local neural MCTS](../learning/local-mcts.md)
 adds model-backed agents using the same match settings and seat rotation for
-Tic-Tac-Toe, Connect 4 and The Game. The Game uses observation-derived sampled
-worlds. Local neural native match registration is absent for Can't Stop and
-Love Letter.
+Tic-Tac-Toe, Connect 4, The Game and Pandemic. The Game and Pandemic use
+observation-derived sampled worlds. Local neural native match registration is
+absent for Can't Stop, Love Letter and Hanabi.
 
 ## Run an example
 
 From the repository root:
 
 ```powershell
-cargo run --offline --release --features mcts-json,replay --example match_play -- examples/matches/mcts-vs-osla.json
+cargo run --offline --release --features mcts-json,replay --example match_play -- examples/matches/mcts-vs-osla-connect4.json
 cargo run --offline --release --features mcts-json,replay --example match_play -- examples/matches/mcts-vs-mcts.json
 cargo run --offline --release --features mcts-json,replay --example match_play -- examples/matches/random-vs-osla.json
 cargo run --offline --release --features mcts-json,replay --example match_play -- examples/matches/thegame-mcts.json
-cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/thegame-neural-mcts.json
+cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/thegame-neural-mcts.json
 ```
 
 The first command plays two Connect 4 games using PUCT against OSLA, alternating
@@ -64,7 +64,7 @@ Launching the executable from another working directory preserves those referenc
 | Field | Accepted values and defaults |
 |---|---|
 | `schema_version` | Required integer `1`. Unknown fields are rejected. |
-| `game.name` | Required `tictactoe`, `connect4`, `cantstop`, `loveletter`, `thegame` or `pandemic`. |
+| `game.name` | Required `tictactoe`, `connect4`, `cantstop`, `loveletter`, `thegame`, `hanabi` or `pandemic`. |
 | `game.parameters` | Object; omitted fields use the game's defaults. Tic-Tac-Toe accepts `grid_size`; Connect 4 accepts `width`, `height`, `winning_length`. Can't Stop accepts `rules` and an optional `seed` base; see its [reference](../games/cantstop.md). Love Letter accepts `rules.winning_tokens`, `first_player` and an optional `seed` base; see its [reference](../games/loveletter.md). The placement games also accept `limits: {"max_cells": N}`. Unknown parameters and invalid rule configurations fail before play. |
 | `players` | Required ordered list. Each entry has a unique nonempty `name`, an `agent`, and an optional `seed`. The placement games require two players; Can't Stop and Pandemic support 2-4, and The Game supports 1-5. |
 | `game.ranking` | Null/omitted or `game` uses the game's declared final ranking. Can't Stop supplies none by default; `score` explicitly opts into its research ranking. Equal scores tie. |
@@ -80,10 +80,11 @@ Launching the executable from another working directory preserves those referenc
 `reporting` can be omitted entirely. Existing output files are never overwritten.
 The Game's parameters are `seed`, `first_player` and `communication`, as
 defined in its [game reference](../games/thegame.md). Its matches support
-First Available, Random and native MCTS agents. The example uses observation-derived
+First Available, Random, OSLA and native MCTS agents. The example uses observation-derived
 sampled search with structured card-then-pile nodes and rotates seats.
 Pandemic accepts `seed`, `hands` (`Open` or `Closed`) and optional distinct
-`fixed_roles`. It currently supports First Available and Random agents; the
+`fixed_roles`. It supports First Available, Random, OSLA, MCTS and
+local neural MCTS agents; the
 [native match example](../../../examples/matches/pandemic.json) rotates seats.
 Configuration files, including referenced agent files, are limited to 1 MiB each.
 Known destination conflicts are checked before games start; parent directories
@@ -96,7 +97,8 @@ for another experiment.
 |---|---|
 | `{"type":"first_available"}` | Choose the first available action. |
 | `{"type":"random"}` | Sample available actions uniformly. |
-| `{"type":"osla"}` | Placement games retain the native open-line heuristic and original 0.001 tolerance. Can't Stop uses the progress heuristic and exact equal-mean ties. Optional `repetitions_per_action` is a positive integer (default 1). Repeated OSLA averages independently simulated successor values and selects a highest mean. Ties use the agent RNG. |
+| `{"type":"hanabi_clue_aware"}` | Hanabi only. See its [reference](../games/hanabi.md). |
+| `{"type":"osla"}` | Placement games retain the native open-line heuristic and original 0.001 tolerance. Can't Stop uses the progress heuristic and exact equal-mean ties. The Game uses cards placed; Hanabi uses team score, clues and strikes. Optional `repetitions_per_action` is a positive integer (default 1). Repeated OSLA averages independently simulated successor values and selects a highest mean. Ties use the agent RNG. |
 | `{"type":"mcts","config_file":"agents/search.json"}` | Load a complete existing MCTS JSON configuration. |
 | `{"type":"mcts","config":{"schema_version":1,"budgets":{"iterations":1000}}}` | Use inline MCTS settings instead. Exactly one of `config` and `config_file` is required. |
 

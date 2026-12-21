@@ -118,8 +118,8 @@ After [Python and PyTorch setup](../setup.md), run the small complete-game
 workflow from the repository root:
 
 ```powershell
-.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json
-.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_evaluate.py --model results/pandemic-model.json --config examples/evaluation/pandemic.json
+.\.venv\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json
+.\.venv\Scripts\python.exe adapters/python/examples/selfplay_evaluate.py --model results/pandemic-model.json --config examples/evaluation/pandemic.json
 ```
 
 The [training configuration](../../../examples/selfplay/pandemic.json) selects
@@ -142,10 +142,10 @@ separate. Use [the shared training guide](../learning/mcts-selfplay.md) for all
 settings and [evaluation guide](../learning/evaluate-mcts-models.md) for lineups.
 
 To play the export with native local inference, run the
-[neural match example](../../../examples/matches/pandemic-neural-mcts.json):
+[neural match example](../../../examples/matches/neural/pandemic-neural-mcts.json):
 
 ```powershell
-cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/pandemic-neural-mcts.json
+cargo run --offline --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/pandemic-neural-mcts.json
 ```
 
 In the browser, load the matching model JSON and select Neural MCTS for a seat. A model

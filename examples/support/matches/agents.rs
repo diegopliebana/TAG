@@ -281,6 +281,13 @@ impl MatchGame for tag_rust::games::thegame::TheGameForwardModel {
     fn registry() -> EvaluatorRegistry<Self> {
         Self::native_evaluators()
     }
+    fn osla(seed: u64, repetitions: std::num::NonZeroU32) -> Result<MatchAgent<Self>> {
+        Ok(native(SampledOslaAgent::new(
+            tag_rust::games::thegame::TheGameHeuristic,
+            seed,
+            repetitions,
+        )))
+    }
     fn mcts(settings: Settings, registry: &EvaluatorRegistry<Self>) -> Result<MatchAgent<Self>> {
         native_mcts(settings, registry)
     }
@@ -333,6 +340,13 @@ impl MatchGame for tag_rust::games::hanabi::HanabiForwardModel {
     const STOCHASTIC: bool = true;
     fn registry() -> EvaluatorRegistry<Self> {
         Self::native_evaluators()
+    }
+    fn osla(seed: u64, repetitions: std::num::NonZeroU32) -> Result<MatchAgent<Self>> {
+        Ok(native(SampledOslaAgent::new(
+            tag_rust::games::hanabi::HanabiHeuristic,
+            seed,
+            repetitions,
+        )))
     }
     fn hanabi_clue_aware(seed: u64) -> Result<MatchAgent<Self>> {
         Ok(native(ClueAwareAgent::new(seed)))
