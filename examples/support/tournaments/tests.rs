@@ -74,6 +74,21 @@ fn the_game_tournament_ranks_by_mean_cards_placed() {
     );
 }
 
+#[test]
+fn cooperative_tournament_accepts_osla_for_the_game_and_hanabi() {
+    let temp = Temporary::new();
+    let value = json!({"schema_version":1,"agents":[
+        {"name":"osla","agent":{"type":"osla","repetitions_per_action":2}},
+        {"name":"random","agent":{"type":"random"}}],
+        "games":[{"id":"thegame","name":"thegame","player_count":2},
+            {"id":"hanabi","name":"hanabi","player_count":2}],
+        "mode":"exhaustive","seed":42,
+        "results_file":temp.0.join("cooperative-osla.json")});
+    let report = run(&resolve(value).unwrap()).unwrap();
+    assert!(report.failure.is_none(), "{:?}", report.failure);
+    assert_eq!(report.completed_games, 4);
+}
+
 #[cfg(feature = "inference")]
 #[test]
 fn the_game_neural_tournament_uses_rotated_seats_and_team_scores() {

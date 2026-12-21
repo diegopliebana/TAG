@@ -15,7 +15,7 @@ search budget or fix its seed; `null` selects and prints an automatic seed.
 The Random opponent also uses OS randomness by default; append its integer seed
 as a fourth argument to reproduce it. See [seed options](../running/README.md#reproducibility).
 Use [match configuration](../running/matches.md) to select other opponents;
-[the supplied matchup](../../../examples/matches/mcts-vs-osla.json) uses MCTS versus OSLA.
+[the supplied matchup](../../../examples/matches/mcts-vs-osla-connect4.json) uses MCTS versus OSLA.
 
 ## Rules
 

@@ -1,5 +1,7 @@
 # Setup
 
+New to the project on Windows? Follow the step-by-step [easy setup](easy-setup.md).
+
 Run commands from the repository root. The Windows setup script prepares the
 workflows you select. Install missing host tools in your own terminal using the
 instructions below.
@@ -14,6 +16,17 @@ instructions below.
 .\tools\setup.ps1 -Profile python -Neural
 .\tools\setup.ps1 -Profile python -Gym -Neural
 ```
+
+If PowerShell reports that "running scripts is disabled on this system", allow
+local scripts for your user account, then rerun the command (administrator rights
+are not needed):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+To allow scripts only in the current PowerShell window instead, use
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
 Run only the profiles you need. `native` builds and checks a game match. `browser`
 installs the matching Rust Wasm target and binding generator, then builds the

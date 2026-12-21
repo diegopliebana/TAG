@@ -55,8 +55,9 @@ Each entry accepts optional `max_actions` (null disables it). Keep hidden-game
 research reports and seeds separate from ordinary player observations.
 
 Agent types/settings are the same as in [matches](matches.md). For neural agents,
-train a model for each game/configuration and use `model_files` keyed by entry ID;
-see [loading models into tournaments](../agents/models.md).
+use `model_files` keyed by entry ID, with a compatible model for each
+game/configuration; see [loading models into tournaments](../agents/models.md).
+The example below uses the Tic-Tac-Toe and Connect 4 models included in the repository:
 
 ```powershell
 cargo run --release --features mcts-json,replay,inference --example tournament -- examples/tournaments/neural.json
