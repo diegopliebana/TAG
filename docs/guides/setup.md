@@ -13,7 +13,6 @@ instructions below.
 .\tools\setup.ps1 -Profile browser
 .\tools\setup.ps1 -Profile python
 .\tools\setup.ps1 -Profile python -Gym
-.\tools\setup.ps1 -Profile python -Neural
 .\tools\setup.ps1 -Profile python -Gym -Neural
 ```
 
@@ -32,10 +31,11 @@ Run only the profiles you need. `native` builds and checks a game match. `browse
 installs the matching Rust Wasm target and binding generator, then builds the
 browser files; run `.\serve-browser.ps1` afterward to play. `python` creates
 `.venv`, installs pinned NumPy and maturin packages, builds the Rust adapter and
-checks that it imports. `-Gym` adds Gymnasium for episode workflows; `-Neural`
-adds CPU PyTorch for neural training and evaluation. These switches can be
-combined. `-Profile all` prepares native, browser and Python; add `-Gym` and
-`-Neural` to include those packages. The script reuses `.venv` and matching Rust
+checks that it imports. `-Gym` adds Gymnasium for episode workflows.
+`-Gym -Neural` also adds CPU PyTorch for neural training and evaluation; always
+use `-Neural` together with `-Gym`, because the training code needs Gymnasium.
+`-Profile all` prepares native, browser and Python; add `-Gym`, or
+both `-Gym -Neural`, to include those packages. The script reuses `.venv` and matching Rust
 tools when rerun after a source change.
 
 To inspect a selected setup without installing or building, add `-Check`, for
@@ -168,8 +168,8 @@ py -3.14 -m venv .venv
 cargo fetch --manifest-path adapters/python/Cargo.toml
 ```
 
-For Gymnasium episodes, install `gymnasium==1.4.0`. For neural workflows,
-install the CPU package with
+For Gymnasium episodes, install `gymnasium==1.4.0`. For neural workflows, install
+Gymnasium and also the CPU PyTorch package with
 `.\.venv\Scripts\python.exe -m pip install "torch==2.14.0" --index-url https://download.pytorch.org/whl/cpu`.
 
 Build/install the Rust adapter into that environment:
@@ -223,7 +223,7 @@ VIRTUAL_ENV="$PWD/.venv" PYO3_PYTHON="$PWD/.venv/bin/python" .venv/bin/python -m
 ```
 
 For episodes, add `.venv/bin/python -m pip install "gymnasium==1.4.0"`.
-For neural workflows, add
+For neural workflows, also add
 `.venv/bin/python -m pip install "torch==2.14.0" --index-url https://download.pytorch.org/whl/cpu`.
 The Windows setup script has no POSIX counterpart yet.
 

@@ -106,8 +106,194 @@ without an error. If something fails, see the [list of errors](#appendix-errors)
 > - **[Run tournaments](running/tournaments.md)**: compare several agents over one or
 >   more games.
 >
-> Playing in the browser and training neural agents need the extra tools in the
-> [full setup guide](setup.md).
+> For graphics or Python, see [what else you can install](#what-else-can-i-install).
+
+## What else can I install?
+
+Each of these is optional and builds on the steps above. Install only what you need:
+
+| Option | What it lets you do |
+|---|---|
+| [Browser](#optional-browser-graphic-mode) | Play and watch games with graphics, against people or AI agents, and review replays. |
+| [Python: Gymnasium](#optional-python-with-gymnasium) | Control games from Python through the Gymnasium interface, for example to train your own reinforcement learning agent. |
+| [Python: neural training](#optional-python-with-neural-training) | Train neural network agents with PyTorch, then use them in matches, tournaments or the browser. |
+
+## Optional: Browser (graphic mode)
+
+The games run inside your web browser, on your own computer. You need Chrome or Edge,
+and Python to serve the page (any Python 3 version works for this).
+
+1. Check that Python is available:
+
+   ```powershell
+   python --version
+   ```
+
+   If it is not, install the
+   [Python Install Manager](https://www.python.org/downloads/windows/), run
+   `pymanager install 3.14`, follow its PATH prompts and open a new PowerShell window.
+
+2. From the repository folder, install the browser tools and build the browser version:
+
+   ```powershell
+   .\tools\setup.ps1 -Profile browser
+   ```
+
+   This adds Rust's WebAssembly target and the `wasm-bindgen` tool, then builds the
+   games for the browser. It needs internet access, and the first run can take several
+   minutes.
+
+3. Start the local server and leave that window open:
+
+   ```powershell
+   .\serve-browser.ps1
+   ```
+
+4. Open <http://127.0.0.1:8080> in Chrome or Edge, select **New game**, choose a game
+   and who plays each seat, and press **Start game**.
+
+Press **Ctrl+C** in the PowerShell window to stop the server. Next time, you only need
+steps 3 and 4; repeat step 2 after changing or updating the Rust code.
+
+See [Play and review games in the browser](running/browser.md) for replays, saved games
+and display options.
+
+## Optional: Python with Gymnasium
+
+[Gymnasium](https://gymnasium.farama.org/) is a standard Python interface for
+reinforcement learning. Your Python code chooses the moves for one player, and the
+framework plays the others and returns the observations and rewards.
+
+A game does not work with Gymnasium automatically. It needs to provide:
+
+- **Observations**: what the player can see, as arrays of numbers with a fixed shape
+  and range, without revealing hidden information.
+- **Actions**: a fixed number for every possible move, and which moves are legal now.
+- **Rewards**: a value for the learner when the game ends. By default this comes from
+  the result: +1 for a win, -1 for a loss and 0 for a draw. Hanabi uses its final score
+  instead.
+- **Registration**: the game has to be added to the Python adapter, so it can be
+  created and played from Python.
+
+This is already done for the following games, and **any new game will need it too** (see
+[Add learning support to a game](../reference/learning/adding-support.md)):
+
+- [Tic-Tac-Toe](games/tictactoe.md) (`tictactoe`)
+- [Connect 4](games/connect4.md) (`connect4`)
+- [Can't Stop](games/cantstop.md) (`cantstop`)
+- [Love Letter](games/loveletter.md) (`loveletter`)
+- [Sushi Go!](games/sushigo.md) (`sushigo`)
+- [The Game](games/thegame.md) (`thegame`)
+- [Pandemic](games/pandemic.md) (`pandemic`)
+- [Hanabi](games/hanabi.md) (`hanabi`)
+
+To set it up:
+
+1. Check that **Python 3.14** is installed. Other versions, older or newer, do not work
+   here, but you can keep them installed alongside it:
+
+   ```powershell
+   py -3.14 --version
+   ```
+
+   If it is not, install the
+   [Python Install Manager](https://www.python.org/downloads/windows/) if you do not
+   have it, then run the following and open a new PowerShell window:
+
+   ```powershell
+   pymanager install 3.14
+   ```
+
+2. From the repository folder, run the setup script:
+
+   ```powershell
+   .\tools\setup.ps1 -Profile python -Gym
+   ```
+
+   This creates a Python environment in the `.venv` folder, separate from your other
+   Python installations. It then installs NumPy and Gymnasium there and builds the
+   Python version of the games. It needs internet access. At the end, it prints the
+   list of available games.
+
+3. Check that it works by playing one game of Connect 4 with random moves:
+
+   ```powershell
+   .\.venv\Scripts\python.exe adapters/python/examples/play_episode.py --seed 42
+   ```
+
+   You should see:
+
+   ```text
+   Episode master seed: 42
+   learner reward=1.0, results=[3, 1], steps=8
+   ```
+
+Run your own scripts with `.\.venv\Scripts\python.exe` as well, so they can find the
+games. Repeat step 2 after changing or updating the Rust code.
+
+See [Collect learner episodes](learning/episodes-and-collection.md) to write your own
+scripts, choose opponents and run several games at once.
+
+## Optional: Python with neural training
+
+This lets you train your own neural network agents with
+[PyTorch](https://pytorch.org/). In the main workflow, called **self-play**, an MCTS
+agent plays against itself and a network learns from those games. The trained network
+then guides the search of a **Neural MCTS** agent.
+
+Example training configurations are included for all eight games. A new game needs the
+same support described in the [Gymnasium section](#optional-python-with-gymnasium), and
+its own training configuration.
+
+1. Check that **Python 3.14** is installed, as in step 1 of the
+   [Gymnasium section](#optional-python-with-gymnasium).
+
+2. From the repository folder, run the setup script with **both** options, because the
+   training code also uses Gymnasium:
+
+   ```powershell
+   .\tools\setup.ps1 -Profile python -Gym -Neural
+   ```
+
+   If you already set up Gymnasium, this adds PyTorch to the same `.venv` folder. It
+   needs internet access and about 800 MB of disk space. It installs the CPU version of
+   PyTorch, so you do not need a graphics card or CUDA.
+
+3. Check that it works by training a very small Pandemic model, which takes a few
+   seconds:
+
+   ```powershell
+   .\.venv\Scripts\python.exe adapters/python/examples/selfplay_train.py --config examples/selfplay/pandemic.json --max-cycles 1
+   ```
+
+   It finishes by printing `"completed_cycles": 1` and the files it saved in the
+   `results` folder:
+
+   | File | Use |
+   |---|---|
+   | `pandemic-model.json` | The trained model, to load into an agent |
+   | `pandemic-training.pt` | Continue training later |
+   | `pandemic-results.json` | Training settings and results |
+
+4. Play two games with your new model:
+
+   ```powershell
+   cargo run --release --features mcts-json,replay,inference --example match_play -- examples/matches/neural/pandemic-neural-mcts.json
+   ```
+
+   It should report `completed 2/2 games`. Expect it to lose: this model is only a
+   check that everything works, and a useful one needs much more training.
+
+To train on another game, use its file from `examples/selfplay/` in step 3. Training
+**replaces** any earlier files with the same names, including the Tic-Tac-Toe, Connect 4
+and Can't Stop models that come with the repository. To keep them, copy the
+configuration and change its `output` file names.
+
+The [browser](#optional-browser-graphic-mode) accepts trained models for every game except Hanabi.
+Matches and tournaments accept them for Tic-Tac-Toe, Connect 4, The Game and Pandemic.
+
+See [Train a Neural MCTS model](learning/mcts-selfplay.md) to configure and continue
+training, and [Train a model](learning/README.md) for the other training methods.
 
 ## Appendix: Errors
 
@@ -137,3 +323,13 @@ without an error. If something fails, see the [list of errors](#appendix-errors)
    PowerShell window.
 4. **``linker `link.exe` not found``**: install the C++ tools (step 2).
 5. **`cannot open input file 'kernel32.lib'`**: install the Windows SDK (step 2).
+6. **`Missing: python`, or `python` opens the Microsoft Store**: install Python (step 1
+   of the [browser section](#optional-browser-graphic-mode)), then open a new PowerShell
+   window.
+7. **The browser server cannot start because port 8080 is in use**: choose another port
+   with `.\serve-browser.ps1 -Port 8081`, then open <http://127.0.0.1:8081>.
+8. **`Missing: Python 3.14`**: install Python 3.14 (step 1 of the
+   [Gymnasium section](#optional-python-with-gymnasium)), then open a new PowerShell
+   window.
+9. **`No module named 'gymnasium'` when training**: run the setup script again with both
+   options: `.\tools\setup.ps1 -Profile python -Gym -Neural`.
