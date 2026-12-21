@@ -29,7 +29,7 @@ explains its starting-seat and communication settings.
 For Pandemic, train with `examples/selfplay/pandemic.json`, then run:
 
 ```powershell
-.\.venv-m5\Scripts\python.exe adapters/python/examples/selfplay_evaluate.py --model results/pandemic-model.json --config examples/evaluation/pandemic.json
+.\.venv\Scripts\python.exe adapters/python/examples/selfplay_evaluate.py --model results/pandemic-model.json --config examples/evaluation/pandemic.json
 ```
 
 The candidate and native opponents are teammates. The report records the

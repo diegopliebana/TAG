@@ -7,7 +7,6 @@ dependencies installed:
 .\.venv\Scripts\python.exe tools/benchmarks/neural/measure.py
 cargo build --offline --release --example java_comparison_measure
 target/release/examples/java_comparison_measure.exe 500
-.\.venv\Scripts\python.exe tools/learning/stage5-proof.py
 ```
 
 The Python tool writes `target/m7-s5/measurements.json` (the tool's retained output path). Defaults are five samples
@@ -27,7 +26,6 @@ and fresh 32-episode training with two updates. The fixed-target optimizer timin
 updates the same model repeatedly and is a local kernel/workflow measurement,
 not continued reinforcement learning. The full-training workload recreates a
 session for each repetition. No artifact I/O is included in those timed workloads.
-The integration proof separately exercises CLI artifact saving/loading/resumption.
 
 The native example provides rules-only release measurements on the existing
 verified replay corpus. A transition uses a prepared mutable successor, with
